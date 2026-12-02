@@ -94,6 +94,7 @@ dependencies {
     implementation 'io.jmix.dynmodel:jmix-dynmodel-ai-starter'
     implementation 'io.jmix.dynmodel:jmix-dynmodel-ai-flowui-starter'
     implementation 'io.jmix.aichat:jmix-aichat-flowui-starter'
+    implementation 'io.jmix.tabbedmode:jmix-tabbedmode-flowui-starter'
 
     // reports
     implementation 'io.jmix.reports:jmix-reports-rest-starter'
