@@ -94,7 +94,6 @@ dependencies {
     implementation 'io.jmix.dynmodel:jmix-dynmodel-ai-starter'
     implementation 'io.jmix.dynmodel:jmix-dynmodel-ai-flowui-starter'
     implementation 'io.jmix.aichat:jmix-aichat-flowui-starter'
-    implementation 'com.embabel.agent:embabel-agent-starter-byok'
 
     // reports
     implementation 'io.jmix.reports:jmix-reports-rest-starter'
