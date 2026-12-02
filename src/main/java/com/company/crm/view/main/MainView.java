@@ -37,7 +37,7 @@ import io.jmix.flowui.UiComponents;
 import io.jmix.flowui.ViewNavigators;
 import io.jmix.flowui.Views;
 import io.jmix.flowui.accesscontext.UiShowViewContext;
-import io.jmix.flowui.app.main.StandardMainView;
+import io.jmix.tabbedmode.app.main.StandardTabbedModeMainView;
 import io.jmix.flowui.asynctask.UiAsyncTasks;
 import io.jmix.flowui.component.SupportsTypedValue.TypedValueChangeEvent;
 import io.jmix.flowui.component.sidedialog.SideDialog;
@@ -66,9 +66,9 @@ import static com.company.crm.view.main.MainView.ROUTE;
 @Route(value = ROUTE)
 @ViewController(id = CrmConstants.ViewIds.MAIN)
 @ViewDescriptor(path = "main-view.xml")
-public class MainView extends StandardMainView {
+public class MainView extends StandardTabbedModeMainView {
 
-    public static final String ROUTE = "main";
+    public static final String ROUTE = "";
 
     @Autowired
     private Messages messages;
@@ -113,7 +113,7 @@ public class MainView extends StandardMainView {
     final Popover[] notificationsPopover = {null};
 
     @Subscribe
-    private void onReady(final ReadyEvent event) {
+    private void onCrmReady(final ReadyEvent event) {
         checkChatButtonPermission();
         if (onlineDemoDataCreator != null) {
             onlineDemoDataCreator.createDemoDataIfNeeded();

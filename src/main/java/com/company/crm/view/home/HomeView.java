@@ -87,7 +87,7 @@ import static io.jmix.flowui.component.UiComponentUtils.traverseComponents;
 @ViewDescriptor(path = "home-view.xml")
 public class HomeView extends StandardView {
 
-    public static final String ROUTE = "";
+    public static final String ROUTE = "home";
 
     @Autowired
     private Metadata metadata;
