@@ -35,6 +35,8 @@
     <menu opened="true" id="administration"
           description="msg:///menu_config.administration.description"
           title="msg:///menu_config.administration.title" icon="vaadin:cog">
+        <item view="dynmod_Settings" id="dynamic_model"
+              title="msg://io.jmix.dynmodelflowui.view/dynamicModelSettingsView.title" icon="vaadin:table"/>
         <item view="dynat_CategoryView.list" id="dynamic_attributes"
               title="msg://io.jmix.dynattrflowui.panel/category" icon="vaadin:table"/>
         <item view="appSettings.view" id="app_settings"
