@@ -5,13 +5,6 @@
         <settings id="settingsFacet" auto="true"/>
     </facets>
     <layout padding="false" classNames="dashboard-grid-container">
-        <fragment id="ruWebinarBannerFragment" class="com.company.crm.view.webinar.WebinarBannerFragment">
-            <properties>
-                <property name="url"
-                          value="https://event.jmix.ru/ai_dev_control_webinar?utm_source=demo-b2b-crm&amp;utm_medium=referral&amp;utm_campaign=ai_dev_control_webinar"/>
-                <property name="domain" value="JMIX_RU"/>
-            </properties>
-        </fragment>
         <fragment id="ioWebinarBannerFragment" class="com.company.crm.view.webinar.WebinarBannerFragment">
             <properties>
                 <property name="url"

@@ -44,11 +44,9 @@ import java.util.Set;
 public class WebinarBannerFragment extends Fragment<VerticalLayout> {
 
     /**
-     * Artwork set from {@code themes/aura/images/webinar/<name in lower case>/}; {@code webinar.css} selects it
-     * by the {@code data-artwork} attribute, {@link #RU} is the default without one.
+     * Artwork set from {@code themes/aura/images/webinar/<name in lower case>/}; {@code webinar.css} selects it.
      */
     public enum Artwork {
-        RU,
         DMS
     }
 
@@ -107,7 +105,7 @@ public class WebinarBannerFragment extends Fragment<VerticalLayout> {
     private Language language = Language.ANY;
     private Set<Language> supportedLanguages = Set.of();
     private Set<Language> excludedLanguages = Set.of();
-    private Artwork artwork = Artwork.RU;
+    private Artwork artwork = Artwork.DMS;
 
     public Artwork getArtwork() {
         return artwork;
