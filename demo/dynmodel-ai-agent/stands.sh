@@ -72,7 +72,7 @@ while read -r id port theme color dir jar; do
                 "--main.datasource.url=jdbc:hsqldb:file:$inst/.jmix/hsqldb/crm;shutdown=true" \
                 --jmix.core.conf-dir="$inst/.jmix/conf" --jmix.core.work-dir="$inst/.jmix/work" \
                 --jmix.core.temp-dir="$inst/.jmix/temp" --jmix.localfs.storage-dir="$inst/.jmix/storage" \
-                --crm.dynmodel.max-output-tokens=4096 --jmix.dynmodel.ai.plan-approval-mode=MANUAL \
+                --crm.dynmodel.max-output-tokens=4096 \
                 --logging.file.name="$inst/application.log" "${builder[@]}" > "$inst/console.log" 2>&1 < /dev/null &
              echo $! > "$inst/pid")
             echo "$id: started $(cat "$inst/pid") with $model, http://localhost:$port/b2b-crm/"

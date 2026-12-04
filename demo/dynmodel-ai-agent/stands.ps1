@@ -87,7 +87,7 @@ foreach ($v in $variants) {
                 "--main.datasource.url=jdbc:hsqldb:file:$d/.jmix/hsqldb/crm;shutdown=true",
                 "--jmix.core.conf-dir=$d/.jmix/conf", "--jmix.core.work-dir=$d/.jmix/work",
                 "--jmix.core.temp-dir=$d/.jmix/temp", "--jmix.localfs.storage-dir=$d/.jmix/storage",
-                '--crm.dynmodel.max-output-tokens=4096', '--jmix.dynmodel.ai.plan-approval-mode=MANUAL',
+                '--crm.dynmodel.max-output-tokens=4096',
                 "--logging.file.name=$d/application.log") + $builder
             $p = Start-Process -FilePath $java -ArgumentList $arguments -WorkingDirectory $dir -WindowStyle Hidden -PassThru
             $p.Id | Out-File -Encoding ascii (Join-Path $dir 'pid')
