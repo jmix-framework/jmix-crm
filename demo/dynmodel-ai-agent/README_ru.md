@@ -284,7 +284,7 @@ Windows, PowerShell:
   (`DynamicModelAgentConfiguration`, свойства `crm.dynmodel.*`), или собственный `openAiChatModel` CRM.
   Стартера Embabel, его настроек `embabel.*` и обёрток `SpringAiLlmService` больше нет; старые плоские
   ключи `jmix.dynmodel.ai.*` (`turn-timeout`, `max-plan-steps`, `native-structured-output`) переехали в
-  группы `run.*` и `model.*` и дали бы только предупреждение при старте. Бины агента не участвуют в
+  группы `run.*` и `model.*`; старые ключи Builder молча игнорирует. Бины агента не участвуют в
   автосвязывании, поэтому AI-ассистент CRM, AI Tools и AI Chat, которые берут `ChatModel` по типу через
   `ChatClient.Builder` Spring AI, остаются на `openAiChatModel`. `DynamicModelAgentIntegrationTest`
   проверяет, что агент, его экран настроек и обе модели на месте рядом с CRM.

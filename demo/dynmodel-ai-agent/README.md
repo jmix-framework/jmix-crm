@@ -283,8 +283,8 @@ Compared with `main`:
   URL (`DynamicModelAgentConfiguration`, `crm.dynmodel.*` properties), or the CRM's own
   `openAiChatModel`. The Embabel starter, its `embabel.*` settings and the `SpringAiLlmService` wrappers
   are gone; the old flat `jmix.dynmodel.ai.*` keys (`turn-timeout`, `max-plan-steps`,
-  `native-structured-output`) moved to the `run.*` and `model.*` groups and would only log a warning at
-  start. The agent's beans are no autowiring candidates, so the CRM AI assistant, AI Tools and AI Chat,
+  `native-structured-output`) moved to the `run.*` and `model.*` groups; the Builder ignores the old keys
+  without a warning. The agent's beans are no autowiring candidates, so the CRM AI assistant, AI Tools and AI Chat,
   which take the `ChatModel` by type through Spring AI's `ChatClient.Builder`, keep `openAiChatModel`.
   `DynamicModelAgentIntegrationTest` checks that the agent, its Settings view and both models are in
   place alongside the CRM.
