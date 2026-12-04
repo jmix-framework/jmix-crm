@@ -61,10 +61,8 @@
 Стенды отличаются оформлением, чтобы агента можно было показать в каждой теме;
 `aura-dark` к тому же может работать на Claude, а `aura-light-tabbed` открывает экраны во вкладках.
 У каждого стенда своя база, поэтому изменения на одном не видны на другом. Без `OPENROUTER_API_KEY`
-агент на стендах с jar из `demo/ai-app` работает не на DeepSeek, а на OpenAI `gpt-5.4` (см. [Только с
-ключом OpenAI](#только-с-ключом-openai)). `aura-light-tabbed` запускает jar ветки
-`50-dynmodel-ai-agent-tabbed`, где есть только подключение к OpenRouter, поэтому ему всегда нужен
-`OPENROUTER_API_KEY`.
+агент работает не на DeepSeek, а на OpenAI `gpt-5.4` (см. [Только с ключом
+OpenAI](#только-с-ключом-openai)). `aura-light-tabbed` запускает jar ветки `demo/ai-app-tabbed`.
 
 | Имя | Порт | Тема | Цвет | Направление | Модель |
 |---|---|---|---|---|---|
@@ -73,7 +71,7 @@
 | `lumo-light` | 8093 | Lumo | светлая | слева направо | DeepSeek (`gpt-5.4` только с ключом OpenAI) |
 | `lumo-dark` | 8094 | Lumo | тёмная | слева направо | DeepSeek (`gpt-5.4` только с ключом OpenAI) |
 | `aura-rtl` | 8095 | Aura | светлая | справа налево | DeepSeek (`gpt-5.4` только с ключом OpenAI) |
-| `aura-light-tabbed` | 8096 | Aura, экраны во вкладках | светлая | слева направо | только DeepSeek, нужен `OPENROUTER_API_KEY` |
+| `aura-light-tabbed` | 8096 | Aura, экраны во вкладках | светлая | слева направо | DeepSeek (`gpt-5.4` только с ключом OpenAI) |
 
 Адрес: `http://localhost:<порт>/b2b-crm/`, вход `admin` / `admin`.
 
@@ -89,8 +87,7 @@
 | `OPENROUTER_API_KEY` не задан или задан `STAND_PROVIDER=openai` | `openAiChatModel`, собственный бин AI-ассистента CRM | OpenAI `gpt-5.4` или `STAND_OPENAI_MODEL`, ключ `SPRING_AI_OPENAI_APIKEY` |
 | задан `ANTHROPIC_API_KEY`, только `aura-dark` | `claudeChatModel` | `claude-sonnet-5` или `STAND_CLAUDE_MODEL` |
 
-`aura-light-tabbed` таблицу не учитывает: он всегда работает на DeepSeek через OpenRouter. Бин
-называет лог старта: `Dynamic Model AI Builder model: bean 'openAiChatModel', gpt-5.4`.
+Бин называет лог старта: `Dynamic Model AI Builder model: bean 'openAiChatModel', gpt-5.4`.
 
 ## 🧰 Что нужно
 
@@ -111,8 +108,8 @@
 ### Только с ключом OpenAI
 
 Если есть только ключ OpenAI — тот, который уже читает AI-ассистент CRM в `demo/ai-app`, — агент тоже
-работает на OpenAI. `stands.sh` и `stands.ps1` переключают на OpenAI все стенды, кроме
-`aura-light-tabbed`, когда `OPENROUTER_API_KEY` не задан или задан `STAND_PROVIDER=openai`:
+работает на OpenAI. `stands.sh` и `stands.ps1` переключают на OpenAI все стенды, когда
+`OPENROUTER_API_KEY` не задан или задан `STAND_PROVIDER=openai`:
 
 | Переменная | Что задаёт |
 |---|---|
@@ -197,17 +194,14 @@ STAND_JAR="$HOME/demo-jars/crm.jar" ./stands.sh start aura-light
 
 4. В `jmix-crm`: `./gradlew bootJar`. Стенды запускают `build/libs/crm.jar`.
 
-5. Только для стенда со вкладками — собрать ветку `50-dynmodel-ai-agent-tabbed` в соседнем worktree:
+5. Только для стенда со вкладками — собрать ветку `demo/ai-app-tabbed` в соседнем worktree:
 
    ```bash
-   git worktree add ../jmix-crm-tabbed 50-dynmodel-ai-agent-tabbed
+   git worktree add ../jmix-crm-tabbed demo/ai-app-tabbed
    (cd ../jmix-crm-tabbed && ./gradlew bootJar)
    ```
 
-   Эта ветка на новое ядро не переведена: в ней по-прежнему Builder Jmix 3.1 с Embabel, поэтому
-   собирайте её на тех артефактах Jmix, для которых она сделана, а не на артефактах шага 2, или возьмите
-   готовый jar. `DYNMODEL_MODEL` и `DYNMODEL_BASE_URL` скрипты по-прежнему задают для неё. Скрипты
-   стендов ищут `../jmix-crm-tabbed/build/libs/crm.jar`; чтобы взять jar из другого места, задайте
+   Скрипты стендов ищут `../jmix-crm-tabbed/build/libs/crm.jar`; чтобы взять jar из другого места, задайте
    `STAND_TABBED_JAR` (и `STAND_JAR` для остальных пяти), например готовый. Если jar нет, его стенд
    пропускается.
 
@@ -305,8 +299,8 @@ Windows, PowerShell:
   экрана возвращало на «Главную», и инициализация динамических атрибутов после старта приложения.
 - **Запуск стендов** — `stands.sh`, `stands.ps1` и `Shutdown.java` (корректная остановка через JMX).
 
-Ветка `50-dynmodel-ai-agent-tabbed` идёт следом за этой и добавляет аддон Tabbed Mode и главный экран
-со вкладками.
+Ветка `demo/ai-app-tabbed` добавляет к `demo/ai-app` аддон Tabbed Mode и главный экран со вкладками;
+после каждого изменения `demo/ai-app` вливайте её в эту ветку.
 
 ## 🎤 Ветка demo/ai-app
 

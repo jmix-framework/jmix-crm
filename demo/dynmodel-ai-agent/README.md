@@ -59,10 +59,9 @@ only the model in the editor; nothing reaches the running application until the 
 
 The stands differ in appearance, so the agent can be shown in each theme; `aura-dark`
 can also run on Claude, and `aura-light-tabbed` opens views in tabs. Every stand has its own database,
-so changes on one are not visible on another. Without `OPENROUTER_API_KEY` the stands that run the
-`demo/ai-app` jar use OpenAI `gpt-5.4` instead of DeepSeek (see [OpenAI-only setup](#openai-only-setup)).
-`aura-light-tabbed` runs the `50-dynmodel-ai-agent-tabbed` jar, which has only the OpenRouter connection,
-so it always needs `OPENROUTER_API_KEY`.
+so changes on one are not visible on another. Without `OPENROUTER_API_KEY` the stands use OpenAI
+`gpt-5.4` instead of DeepSeek (see [OpenAI-only setup](#openai-only-setup)). `aura-light-tabbed` runs the
+jar of the `demo/ai-app-tabbed` branch.
 
 | Name | Port | Theme | Colour | Direction | Model |
 |---|---|---|---|---|---|
@@ -71,7 +70,7 @@ so it always needs `OPENROUTER_API_KEY`.
 | `lumo-light` | 8093 | Lumo | light | left to right | DeepSeek (`gpt-5.4` in the OpenAI-only setup) |
 | `lumo-dark` | 8094 | Lumo | dark | left to right | DeepSeek (`gpt-5.4` in the OpenAI-only setup) |
 | `aura-rtl` | 8095 | Aura | light | right to left | DeepSeek (`gpt-5.4` in the OpenAI-only setup) |
-| `aura-light-tabbed` | 8096 | Aura, views in tabs | light | left to right | DeepSeek only, needs `OPENROUTER_API_KEY` |
+| `aura-light-tabbed` | 8096 | Aura, views in tabs | light | left to right | DeepSeek (`gpt-5.4` in the OpenAI-only setup) |
 
 Open `http://localhost:<port>/b2b-crm/` and log in as `admin` / `admin`.
 
@@ -87,8 +86,7 @@ reads the keys from the environment itself.
 | `OPENROUTER_API_KEY` not set, or `STAND_PROVIDER=openai` | `openAiChatModel`, the CRM AI assistant's own | OpenAI `gpt-5.4`, or `STAND_OPENAI_MODEL`, with the key `SPRING_AI_OPENAI_APIKEY` |
 | `ANTHROPIC_API_KEY` set, `aura-dark` only | `claudeChatModel` | `claude-sonnet-5`, or `STAND_CLAUDE_MODEL` |
 
-`aura-light-tabbed` ignores the table: it always runs DeepSeek on OpenRouter. The startup log names the
-bean: `Dynamic Model AI Builder model: bean 'openAiChatModel', gpt-5.4`.
+The startup log names the bean: `Dynamic Model AI Builder model: bean 'openAiChatModel', gpt-5.4`.
 
 ## 🧰 Requirements
 
@@ -108,8 +106,8 @@ bean: `Dynamic Model AI Builder model: bean 'openAiChatModel', gpt-5.4`.
 ### OpenAI-only setup
 
 With only an OpenAI key, the one the CRM AI assistant of `demo/ai-app` already reads, the agent runs on
-OpenAI too. `stands.sh` and `stands.ps1` switch every stand except `aura-light-tabbed` to OpenAI when
-`OPENROUTER_API_KEY` is not set, or when `STAND_PROVIDER=openai`:
+OpenAI too. `stands.sh` and `stands.ps1` switch every stand to OpenAI when `OPENROUTER_API_KEY` is not
+set, or when `STAND_PROVIDER=openai`:
 
 | Variable | Meaning |
 |---|---|
@@ -194,18 +192,16 @@ instead of `./gradlew`.
 
 4. In `jmix-crm`: `./gradlew bootJar`. The stands run `build/libs/crm.jar`.
 
-5. For the tabbed stand only, build the `50-dynmodel-ai-agent-tabbed` branch in a sibling worktree:
+5. For the tabbed stand only, build the `demo/ai-app-tabbed` branch in a sibling worktree:
 
    ```bash
-   git worktree add ../jmix-crm-tabbed 50-dynmodel-ai-agent-tabbed
+   git worktree add ../jmix-crm-tabbed demo/ai-app-tabbed
    (cd ../jmix-crm-tabbed && ./gradlew bootJar)
    ```
 
-   That branch is not moved to the new core: it still runs the Embabel-based Builder of Jmix 3.1, so
-   build it against the Jmix artifacts it was made for, not the ones of step 2, or take a prebuilt jar.
-   The scripts still set `DYNMODEL_MODEL` and `DYNMODEL_BASE_URL` for it. The stand scripts look for
-   `../jmix-crm-tabbed/build/libs/crm.jar`; set `STAND_TABBED_JAR` (and `STAND_JAR` for the other
-   five) to use jars from elsewhere, such as a prebuilt one. A missing jar skips its stand.
+   The stand scripts look for `../jmix-crm-tabbed/build/libs/crm.jar`; set `STAND_TABBED_JAR` (and
+   `STAND_JAR` for the other five) to use jars from elsewhere, such as a prebuilt one. A missing jar
+   skips its stand.
 
 Stop running stands before rebuilding: on Windows a running jar cannot be overwritten.
 
@@ -303,8 +299,8 @@ Compared with `main`:
   closing a view returns to Home, and dynamic attributes initialised after application start.
 - **The stand launcher** — `stands.sh`, `stands.ps1` and `Shutdown.java` (graceful stop over JMX).
 
-The `50-dynmodel-ai-agent-tabbed` branch follows this one and adds the Tabbed Mode add-on and a tabbed
-main view.
+The `demo/ai-app-tabbed` branch adds the Tabbed Mode add-on and a tabbed main view on top of
+`demo/ai-app`; merge `demo/ai-app` into it after each change.
 
 ## 🎤 The demo/ai-app branch
 

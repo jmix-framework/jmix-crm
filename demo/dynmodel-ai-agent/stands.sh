@@ -5,8 +5,8 @@
 set -u
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/../.." && pwd)"
-# The tabbed stand runs a jar built from the 50-dynmodel-ai-agent-tabbed branch, by default in a
-# sibling worktree: git worktree add ../jmix-crm-tabbed 50-dynmodel-ai-agent-tabbed
+# The tabbed stand runs a jar built from the demo/ai-app-tabbed branch, by default in a
+# sibling worktree: git worktree add ../jmix-crm-tabbed demo/ai-app-tabbed
 PLAIN_JAR="${STAND_JAR:-$REPO/build/libs/crm.jar}"
 TABBED_JAR="${STAND_TABBED_JAR:-$REPO/../jmix-crm-tabbed/build/libs/crm.jar}"
 COMMAND="${1:-status}"
@@ -42,13 +42,7 @@ while read -r id port theme color dir jar; do
             # OPENROUTER_API_KEY, SPRING_AI_OPENAI_APIKEY and ANTHROPIC_API_KEY from the environment, never from argv.
             model=DeepSeek
             builder=(--jmix.dynmodel.ai.model.bean=openRouterChatModel)
-            if [ "$jar" = tabbed ]; then
-                # The tabbed branch has only the OpenRouter connection and is still on the 3.1 Builder core,
-                # which takes its model from DYNMODEL_* and falls back to OPENROUTER_API_KEY without DYNMODEL_API_KEY.
-                export DYNMODEL_MODEL=deepseek/deepseek-v4.1-flash DYNMODEL_BASE_URL=https://openrouter.ai/api/v1
-                unset DYNMODEL_API_KEY
-                [ -n "${OPENROUTER_API_KEY:-}" ] || echo "warning: $id needs OPENROUTER_API_KEY, model calls will fail" >&2
-            elif [ "${STAND_PROVIDER:-}" = openai ] || [ -z "${OPENROUTER_API_KEY:-}" ]; then
+            if [ "${STAND_PROVIDER:-}" = openai ] || [ -z "${OPENROUTER_API_KEY:-}" ]; then
                 # OpenAI-only setup: the Builder shares the CRM AI assistant's openAiChatModel and its key.
                 [ -n "${SPRING_AI_OPENAI_APIKEY:-}" ] || echo "warning: SPRING_AI_OPENAI_APIKEY is not set, model calls will fail" >&2
                 model="OpenAI ${STAND_OPENAI_MODEL:-gpt-5.4}"

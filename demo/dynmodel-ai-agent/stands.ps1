@@ -5,8 +5,8 @@
 param([ValidateSet('start', 'status', 'stop')][string]$Command = 'status', [string]$Variant)
 
 $root = $PSScriptRoot
-# The tabbed stand runs a jar built from the 50-dynmodel-ai-agent-tabbed branch, by default in a
-# sibling worktree: git worktree add ../jmix-crm-tabbed 50-dynmodel-ai-agent-tabbed
+# The tabbed stand runs a jar built from the demo/ai-app-tabbed branch, by default in a
+# sibling worktree: git worktree add ../jmix-crm-tabbed demo/ai-app-tabbed
 $plainJar = if ($env:STAND_JAR) { $env:STAND_JAR } else { Join-Path $root '../../build/libs/crm.jar' }
 $tabbedJar = if ($env:STAND_TABBED_JAR) { $env:STAND_TABBED_JAR } else { Join-Path $root '../../../jmix-crm-tabbed/build/libs/crm.jar' }
 $variants = @(
@@ -53,15 +53,7 @@ foreach ($v in $variants) {
             $env:OPENROUTER_API_KEY = $openRouter
             $model = 'DeepSeek'
             $builder = @('--jmix.dynmodel.ai.model.bean=openRouterChatModel')
-            if ($v.Id -eq 'aura-light-tabbed') {
-                # The tabbed branch has only the OpenRouter connection and is still on the 3.1 Builder core,
-                # which takes its model from DYNMODEL_* and falls back to OPENROUTER_API_KEY without DYNMODEL_API_KEY.
-                $env:DYNMODEL_MODEL = 'deepseek/deepseek-v4.1-flash'
-                $env:DYNMODEL_BASE_URL = 'https://openrouter.ai/api/v1'
-                Remove-Item Env:DYNMODEL_API_KEY -ErrorAction SilentlyContinue
-                if (-not $openRouter) { Write-Warning "$($v.Id) needs OPENROUTER_API_KEY: the agent will answer that the model call failed" }
-            }
-            elseif ($env:STAND_PROVIDER -eq 'openai' -or -not $openRouter) {
+            if ($env:STAND_PROVIDER -eq 'openai' -or -not $openRouter) {
                 # OpenAI-only setup: the Builder shares the CRM AI assistant's openAiChatModel and its key.
                 $env:SPRING_AI_OPENAI_APIKEY = Get-StandSecret 'SPRING_AI_OPENAI_APIKEY'
                 if (-not $env:SPRING_AI_OPENAI_APIKEY) { Write-Warning 'SPRING_AI_OPENAI_APIKEY is not set: the agent will answer that the model call failed' }
