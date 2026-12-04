@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'io.jmix' version '3.1.0'
+    id 'io.jmix' version '3.1.999-SNAPSHOT'
     id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
 }
 
@@ -11,7 +11,8 @@ group = 'com.company'
 version = '3.1.0'
 
 jmix {
-    bomVersion = version
+    // Jmix with the AI Builder of jmix-framework/jmix#6047: demo/dynmodel-ai-agent/README.md, Build
+    bomVersion = '3.1.999-SNAPSHOT'
 }
 
 vaadin {
@@ -32,6 +33,11 @@ java {
 sourceSets.main.resources.srcDir 'demo/reports'
 
 repositories {
+    // Every io.jmix module comes from the local Maven only, so a module missing there stops the build
+    exclusiveContent {
+        forRepository { mavenLocal() }
+        filter { includeGroupByRegex 'io\\.jmix(\\..+)?' }
+    }
     mavenCentral()
 
     maven {
@@ -56,7 +62,7 @@ repositories {
 }
 
 dependencies {
-    // Stand-only direct Claude adapter; the product repositories are untouched.
+    // Direct Claude connection of the Builder on the aura-dark stand (DynamicModelAgentConfiguration)
     implementation 'org.springframework.ai:spring-ai-anthropic'
     //              --- [ JMIX ] ---
 
@@ -99,7 +105,7 @@ dependencies {
     implementation 'io.jmix.dynattr:jmix-dynattr-starter'
     implementation 'io.jmix.dynattr:jmix-dynattr-flowui-starter'
 
-    // Dynamic Model and its agent are built from the sibling premium checkout.
+    // Dynamic Model and its AI Builder; the Builder calls a Spring AI ChatModel (DynamicModelAgentConfiguration)
     implementation 'io.jmix.dynmodel:jmix-dynmodel-starter'
     implementation 'io.jmix.dynmodel:jmix-dynmodel-flowui-starter'
 
@@ -107,7 +113,6 @@ dependencies {
     implementation 'io.jmix.dynmodel:jmix-dynmodel-ai-flowui-starter'
 
     implementation 'io.jmix.aichat:jmix-aichat-flowui-starter'
-    implementation 'com.embabel.agent:embabel-agent-starter-byok'
 
     // reports
     implementation 'io.jmix.reports:jmix-reports-rest-starter'

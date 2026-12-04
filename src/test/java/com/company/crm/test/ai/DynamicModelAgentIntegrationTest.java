@@ -1,12 +1,15 @@
 package com.company.crm.test.ai;
 
 import com.company.crm.AbstractTest;
-import com.embabel.agent.spi.support.springai.SpringAiLlmService;
 import io.jmix.dynmodelai.DynamicModelAgentService;
+import io.jmix.dynmodelai.agent.llm.ChatModelResolver;
 import io.jmix.dynmodelaiflowui.view.settings.AgentDynamicModelSettingsView;
 import io.jmix.flowui.view.ViewRegistry;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 
@@ -19,7 +22,11 @@ class DynamicModelAgentIntegrationTest extends AbstractTest {
     @Autowired
     private ViewRegistry viewRegistry;
     @Autowired
-    private SpringAiLlmService dynamicModelLlm;
+    private ChatModelResolver builderModel;
+    @Autowired
+    private ObjectProvider<ChatModel> chatModels;
+    @Autowired
+    private ObjectProvider<ChatClient.Builder> chatClientBuilders;
     @Autowired
     private OpenAiChatModel crmChatModel;
 
@@ -33,9 +40,12 @@ class DynamicModelAgentIntegrationTest extends AbstractTest {
 
     @Test
     void modelConfigurationDoesNotReplaceTheCrmAssistant() {
-        assertThat(dynamicModelLlm.getChatModel()).isNotSameAs(crmChatModel);
-        assertThat(dynamicModelLlm.getName()).isEqualTo(
-                applicationContext.getEnvironment().getRequiredProperty("crm.dynmodel.model"));
+        assertThat(builderModel.resolve())
+                .isSameAs(applicationContext.getBean("openRouterChatModel"))
+                .isNotSameAs(crmChatModel);
+        // The CRM assistant, AI Tools and AI Chat take the ChatModel by type: still only openAiChatModel.
+        assertThat(chatModels.getIfUnique()).isSameAs(crmChatModel);
+        assertThat(chatClientBuilders.getIfAvailable()).isNotNull();
         assertThat(applicationContext.getEnvironment().getProperty("jmix.dynmodel.ai.plan-approval-mode"))
                 .isEqualTo("MANUAL");
     }
