@@ -48,29 +48,31 @@ foreach ($v in $variants) {
             $java = Get-Java
             $openRouter = Get-StandSecret 'OPENROUTER_API_KEY'
             New-Item -ItemType Directory -Force $dir | Out-Null
+            # The Builder's ChatModel bean (DynamicModelAgentConfiguration). The application reads the keys
+            # OPENROUTER_API_KEY, SPRING_AI_OPENAI_APIKEY and ANTHROPIC_API_KEY from the environment, never from the command line.
             $env:OPENROUTER_API_KEY = $openRouter
-            $env:DYNMODEL_MODEL = 'deepseek/deepseek-v4.1-flash'
-            $env:DYNMODEL_BASE_URL = 'https://openrouter.ai/api/v1'
-            $provider = @('--crm.dynmodel.provider=openrouter')
-            Remove-Item Env:DYNMODEL_API_KEY -ErrorAction SilentlyContinue
+            $model = 'DeepSeek'
+            $builder = @('--jmix.dynmodel.ai.model.bean=openRouterChatModel')
             if ($v.Id -eq 'aura-light-tabbed') {
-                # The tabbed branch has only the OpenRouter connection.
+                # The tabbed branch has only the OpenRouter connection and is still on the 3.1 Builder core,
+                # which takes its model from DYNMODEL_* and falls back to OPENROUTER_API_KEY without DYNMODEL_API_KEY.
+                $env:DYNMODEL_MODEL = 'deepseek/deepseek-v4.1-flash'
+                $env:DYNMODEL_BASE_URL = 'https://openrouter.ai/api/v1'
+                Remove-Item Env:DYNMODEL_API_KEY -ErrorAction SilentlyContinue
                 if (-not $openRouter) { Write-Warning "$($v.Id) needs OPENROUTER_API_KEY: the agent will answer that the model call failed" }
             }
             elseif ($env:STAND_PROVIDER -eq 'openai' -or -not $openRouter) {
-                # OpenAI-only setup: the agent uses the CRM AI key, passed through the environment, not the command line.
-                $openAi = Get-StandSecret 'SPRING_AI_OPENAI_APIKEY'
-                if ($openAi) { $env:DYNMODEL_API_KEY = $openAi }
-                else { $env:DYNMODEL_API_KEY = 'setup-required'; Write-Warning 'SPRING_AI_OPENAI_APIKEY is not set: the agent will answer that the model call failed' }
-                $env:DYNMODEL_MODEL = if ($env:STAND_OPENAI_MODEL) { $env:STAND_OPENAI_MODEL } else { 'gpt-5.4' }
-                $env:DYNMODEL_BASE_URL = 'https://api.openai.com/v1'
-                $provider = @('--crm.dynmodel.provider=openai')
+                # OpenAI-only setup: the Builder shares the CRM AI assistant's openAiChatModel and its key.
+                $env:SPRING_AI_OPENAI_APIKEY = Get-StandSecret 'SPRING_AI_OPENAI_APIKEY'
+                if (-not $env:SPRING_AI_OPENAI_APIKEY) { Write-Warning 'SPRING_AI_OPENAI_APIKEY is not set: the agent will answer that the model call failed' }
+                $model = 'OpenAI ' + $(if ($env:STAND_OPENAI_MODEL) { $env:STAND_OPENAI_MODEL } else { 'gpt-5.4' })
+                $builder = @('--jmix.dynmodel.ai.model.bean=openAiChatModel')
             }
             if ($v.Claude -and (Get-StandSecret 'ANTHROPIC_API_KEY')) {
-                $env:STAND_ANTHROPIC_API_KEY = Get-StandSecret 'ANTHROPIC_API_KEY'
-                $env:DYNMODEL_MODEL = if ($env:STAND_CLAUDE_MODEL) { $env:STAND_CLAUDE_MODEL } else { 'claude-sonnet-5' }
+                $env:ANTHROPIC_API_KEY = Get-StandSecret 'ANTHROPIC_API_KEY'
+                $model = 'Claude'
                 # Anthropic rejects the agent's JSON Schema as too large; the agent then describes JSON in the prompt.
-                $provider = @('--crm.dynmodel.provider=anthropic', '--jmix.dynmodel.ai.native-structured-output=false')
+                $builder = @('--jmix.dynmodel.ai.model.bean=claudeChatModel', '--jmix.dynmodel.ai.model.native-structured-output=false')
             }
             $d = $dir.Replace('\', '/')
             $arguments = @('-Xms128m', '-Xmx768m', '-Djava.awt.headless=true',
@@ -86,10 +88,9 @@ foreach ($v in $variants) {
                 "--jmix.core.conf-dir=$d/.jmix/conf", "--jmix.core.work-dir=$d/.jmix/work",
                 "--jmix.core.temp-dir=$d/.jmix/temp", "--jmix.localfs.storage-dir=$d/.jmix/storage",
                 '--crm.dynmodel.max-output-tokens=4096', '--jmix.dynmodel.ai.plan-approval-mode=MANUAL',
-                "--logging.file.name=$d/application.log") + $provider
+                "--logging.file.name=$d/application.log") + $builder
             $p = Start-Process -FilePath $java -ArgumentList $arguments -WorkingDirectory $dir -WindowStyle Hidden -PassThru
             $p.Id | Out-File -Encoding ascii (Join-Path $dir 'pid')
-            $model = if ($provider[0] -like '*anthropic') { 'Claude' } elseif ($provider[0] -like '*openai') { "OpenAI $env:DYNMODEL_MODEL" } else { 'DeepSeek' }
             "$($v.Id): started $($p.Id) with $model, http://localhost:$($v.Port)/b2b-crm/"
         }
         'status' {

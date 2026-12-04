@@ -38,26 +38,26 @@ while read -r id port theme color dir jar; do
             [ "$jar" = tabbed ] && jarfile="$TABBED_JAR" || jarfile="$PLAIN_JAR"
             [ -f "$jarfile" ] || { echo "$id: skipped, missing $jarfile (see README, Build)" >&2; continue; }
             mkdir -p "$inst"
+            # The Builder's ChatModel bean (DynamicModelAgentConfiguration). The application reads the keys
+            # OPENROUTER_API_KEY, SPRING_AI_OPENAI_APIKEY and ANTHROPIC_API_KEY from the environment, never from argv.
             model=DeepSeek
-            provider=(--crm.dynmodel.provider=openrouter)
-            export DYNMODEL_MODEL=deepseek/deepseek-v4.1-flash DYNMODEL_BASE_URL=https://openrouter.ai/api/v1
-            unset DYNMODEL_API_KEY
+            builder=(--jmix.dynmodel.ai.model.bean=openRouterChatModel)
             if [ "$jar" = tabbed ]; then
-                # The tabbed branch has only the OpenRouter connection.
+                # The tabbed branch has only the OpenRouter connection and is still on the 3.1 Builder core,
+                # which takes its model from DYNMODEL_* and falls back to OPENROUTER_API_KEY without DYNMODEL_API_KEY.
+                export DYNMODEL_MODEL=deepseek/deepseek-v4.1-flash DYNMODEL_BASE_URL=https://openrouter.ai/api/v1
+                unset DYNMODEL_API_KEY
                 [ -n "${OPENROUTER_API_KEY:-}" ] || echo "warning: $id needs OPENROUTER_API_KEY, model calls will fail" >&2
             elif [ "${STAND_PROVIDER:-}" = openai ] || [ -z "${OPENROUTER_API_KEY:-}" ]; then
-                # OpenAI-only setup: the agent uses the CRM AI key, passed through the environment, not argv.
-                if [ -n "${SPRING_AI_OPENAI_APIKEY:-}" ]; then export DYNMODEL_API_KEY="$SPRING_AI_OPENAI_APIKEY"
-                else export DYNMODEL_API_KEY=setup-required; echo "warning: SPRING_AI_OPENAI_APIKEY is not set, model calls will fail" >&2; fi
-                export DYNMODEL_MODEL="${STAND_OPENAI_MODEL:-gpt-5.4}" DYNMODEL_BASE_URL=https://api.openai.com/v1
-                model="OpenAI $DYNMODEL_MODEL"
-                provider=(--crm.dynmodel.provider=openai)
+                # OpenAI-only setup: the Builder shares the CRM AI assistant's openAiChatModel and its key.
+                [ -n "${SPRING_AI_OPENAI_APIKEY:-}" ] || echo "warning: SPRING_AI_OPENAI_APIKEY is not set, model calls will fail" >&2
+                model="OpenAI ${STAND_OPENAI_MODEL:-gpt-5.4}"
+                builder=(--jmix.dynmodel.ai.model.bean=openAiChatModel)
             fi
             if [ "$id" = aura-dark ] && [ -n "${ANTHROPIC_API_KEY:-}" ]; then
                 model=Claude
-                export STAND_ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" DYNMODEL_MODEL="${STAND_CLAUDE_MODEL:-claude-sonnet-5}"
                 # Anthropic rejects the agent's JSON Schema as too large; the agent then describes JSON in the prompt.
-                provider=(--crm.dynmodel.provider=anthropic --jmix.dynmodel.ai.native-structured-output=false)
+                builder=(--jmix.dynmodel.ai.model.bean=claudeChatModel --jmix.dynmodel.ai.model.native-structured-output=false)
             fi
             # Only java goes to the background, with no inherited stdin/stdout: $! is the java pid, and
             # start returns at once even when its output is piped.
@@ -73,7 +73,7 @@ while read -r id port theme color dir jar; do
                 --jmix.core.conf-dir="$inst/.jmix/conf" --jmix.core.work-dir="$inst/.jmix/work" \
                 --jmix.core.temp-dir="$inst/.jmix/temp" --jmix.localfs.storage-dir="$inst/.jmix/storage" \
                 --crm.dynmodel.max-output-tokens=4096 --jmix.dynmodel.ai.plan-approval-mode=MANUAL \
-                --logging.file.name="$inst/application.log" "${provider[@]}" > "$inst/console.log" 2>&1 < /dev/null &
+                --logging.file.name="$inst/application.log" "${builder[@]}" > "$inst/console.log" 2>&1 < /dev/null &
              echo $! > "$inst/pid")
             echo "$id: started $(cat "$inst/pid") with $model, http://localhost:$port/b2b-crm/"
             ;;
