@@ -14,10 +14,12 @@ only the model in the editor; nothing reaches the running application until the 
 **Apply**. After that the new screens appear in the menu straight away, ready for data entry.
 
 > **Preview.** The agent — the Dynamic Model AI Builder,
-> [jmix-framework/jmix#5779](https://github.com/jmix-framework/jmix/issues/5779) — is merged into Jmix
-> `master` and ships in Jmix 3.1, which is not released yet. Until then the branch builds against Jmix
-> and Jmix Premium `3.1.999-SNAPSHOT` from their `master` branches, so building it requires read access
-> to the Jmix Premium repository. Inside the Jmix team the stands can also be run from prebuilt jars.
+> [jmix-framework/jmix#5779](https://github.com/jmix-framework/jmix/issues/5779) — ships in Jmix 3.1.
+> The stands run its new core, [jmix-framework/jmix#6047](https://github.com/jmix-framework/jmix/issues/6047),
+> which is not released yet: it drops Embabel and calls a Spring AI `ChatModel` bean of the application.
+> Until it is released the branch builds against Jmix and Jmix Premium `3.1.999-SNAPSHOT` from the
+> `dynmodel_ai_3_1` branch of the Jmix workspace repository `jmix-all`, so building it requires read
+> access to that repository. Inside the Jmix team the stands can also be run from prebuilt jars.
 
 ## 📑 Table of Contents
 
@@ -73,6 +75,21 @@ so it always needs `OPENROUTER_API_KEY`.
 
 Open `http://localhost:<port>/b2b-crm/` and log in as `admin` / `admin`.
 
+### Which model a stand runs
+
+The agent calls the Spring AI `ChatModel` bean named by `jmix.dynmodel.ai.model.bean`. The stand
+scripts pick the bean from the environment and pass only its name on the command line; the application
+reads the keys from the environment itself.
+
+| Environment | Bean | Model |
+|---|---|---|
+| `OPENROUTER_API_KEY` set | `openRouterChatModel` | DeepSeek v4.1 Flash on OpenRouter |
+| `OPENROUTER_API_KEY` not set, or `STAND_PROVIDER=openai` | `openAiChatModel`, the CRM AI assistant's own | OpenAI `gpt-5.4`, or `STAND_OPENAI_MODEL`, with the key `SPRING_AI_OPENAI_APIKEY` |
+| `ANTHROPIC_API_KEY` set, `aura-dark` only | `claudeChatModel` | `claude-sonnet-5`, or `STAND_CLAUDE_MODEL` |
+
+`aura-light-tabbed` ignores the table: it always runs DeepSeek on OpenRouter. The startup log names the
+bean: `Dynamic Model AI Builder model: bean 'openAiChatModel', gpt-5.4`.
+
 ## 🧰 Requirements
 
 - JDK 21 or newer, in `JAVA_HOME` or on `PATH` (a JDK, not a JRE: `stop` runs `Shutdown.java` as a
@@ -86,7 +103,7 @@ Open `http://localhost:<port>/b2b-crm/` and log in as `admin` / `admin`.
 - Memory: each stand's heap is capped at 768 MB, so plan on about 1 GB of free memory per running stand.
 - Free ports 8091–8096 (HTTP) and 9191–9196 (JMX). The stands listen on `127.0.0.1` only; do not
   expose these ports.
-- Read access to Jmix Premium for the build.
+- Read access to the Jmix workspace repository `jmix-all` for the build.
 
 ### OpenAI-only setup
 
@@ -96,8 +113,8 @@ OpenAI too. `stands.sh` and `stands.ps1` switch every stand except `aura-light-t
 
 | Variable | Meaning |
 |---|---|
-| `SPRING_AI_OPENAI_APIKEY` | The OpenAI key. The script hands it to the agent as `DYNMODEL_API_KEY` through the environment, so it never appears on the `java` command line. |
-| `STAND_OPENAI_MODEL` | The agent's model, `gpt-5.4` by default (the model the CRM AI assistant uses). |
+| `SPRING_AI_OPENAI_APIKEY` | The OpenAI key. The application reads it from the environment, so it never appears on the `java` command line. |
+| `STAND_OPENAI_MODEL` | The stand's OpenAI model, `gpt-5.4` by default. The agent and the CRM AI assistant share it. |
 | `STAND_PROVIDER=openai` | Use OpenAI even when `OPENROUTER_API_KEY` is set. |
 
 ```bash
@@ -110,15 +127,16 @@ STAND_JAR="$HOME/demo-jars/crm.jar" ./stands.sh start aura-light
 without it the script takes `build/libs/crm.jar`, which may be a build of another branch with no OpenAI
 connection for the agent.
 
-The agent then calls `https://api.openai.com/v1` through `crm.dynmodel.provider=openai`
-(`DynamicModelAgentConfiguration`). The OpenRouter connection cannot be reused as is: api.openai.com
-rejects its request fields (`Unknown parameter: 'provider'`) and, for GPT-5 models, `max_tokens`, so this
-connection sends `max_completion_tokens` and no sampling parameters. Native structured output
-(`jmix.dynmodel.ai.native-structured-output=true`) stays on: OpenAI accepts the agent's strict JSON
+The agent then calls the CRM's own `openAiChatModel` (`--jmix.dynmodel.ai.model.bean=openAiChatModel`),
+configured by the `spring.ai.openai.*` settings: it sends `max_completion_tokens` and temperature 0.1.
+The OpenRouter bean cannot be pointed at OpenAI: api.openai.com rejects its request fields
+(`Unknown parameter: 'provider'`) and, for GPT-5 models, `max_tokens`. Native structured output
+(`jmix.dynmodel.ai.model.native-structured-output=true`) stays on: OpenAI accepts the agent's strict JSON
 Schema. `aura-dark` still runs on Claude when `ANTHROPIC_API_KEY` is set.
 
-Measured with `gpt-5.4` on 9 October 2026, the whole demo scenario on fresh `aura-light` and `aura-dark`
-stands, the UI driven by a Playwright script. Model turns, from sending a request to the agent's answer:
+Measured with `gpt-5.4` on 9 October 2026, still on the Embabel-based Builder of Jmix 3.1, the whole
+demo scenario on fresh `aura-light` and `aura-dark` stands, the UI driven by a Playwright script. Model
+turns, from sending a request to the agent's answer:
 
 | Turn | Runs | Seconds |
 |---|---|---|
@@ -136,39 +154,45 @@ it waiting for the model; the reserve steps 10–11 another 27–35 s. A present
 
 ## 🔨 Build
 
-The branch builds against Jmix and Jmix Premium `3.1.999-SNAPSHOT`, which you publish yourself from
-their `master` branches: `mavenLocal()` is the first repository in `settings.gradle` and `build.gradle`,
-so whoever works on this branch publishes both repositories to the local Maven before building it.
-Publish them completely — an open-source `io.jmix` module missing locally is quietly taken from the
-Jmix nightly snapshot of the same version, which may differ from your checkout; a missing premium
-module stops the build. Without the Jmix Gradle plugin in the local Maven the build stops at once with
+The branch builds against Jmix and Jmix Premium `3.1.999-SNAPSHOT` with the new Builder core
+(jmix-framework/jmix#6047), which you publish yourself from the `dynmodel_ai_3_1` branch of the Jmix
+workspace repository `jmix-all`. The local Maven is the first repository for the Gradle plugin
+(`settings.gradle`) and the only one for `io.jmix` libraries (`exclusiveContent` in `build.gradle`), so
+a module missing there stops the build instead of being taken from a Jmix snapshot repository. Without
+the Jmix Gradle plugin in the local Maven the build stops at once with
 "Plugin [id: 'io.jmix', version: '3.1.999-SNAPSHOT'] was not found". On Windows use `.\gradlew.bat`
 instead of `./gradlew`.
 
-1. Clone `jmix` and `jmix-premium` on `master`, and `jmix-crm` on `50-dynmodel-ai-agent`:
+1. Clone `jmix-all` on `dynmodel_ai_3_1`, `jmix-translations` on `master` and `jmix-crm` on
+   `demo/ai-app`:
 
    ```bash
-   git clone -b master https://github.com/jmix-framework/jmix.git
-   git clone -b master https://github.com/jmix-framework/jmix-premium.git   # needs access
-   git clone -b 50-dynmodel-ai-agent https://github.com/jmix-framework/jmix-crm.git
+   git clone -b dynmodel_ai_3_1 https://github.com/jmix-framework/jmix-all.git   # needs access
+   git clone -b master https://github.com/jmix-framework/jmix-translations.git
+   git clone -b demo/ai-app https://github.com/jmix-framework/jmix-crm.git
    ```
 
-2. In `jmix`:
+2. In `jmix-all`, everything once:
 
    ```bash
    ./gradlew publishToMavenLocal -x test -x javadoc \
        :jmix-build:publishToMavenLocal :jmix-gradle-plugin:publishToMavenLocal \
-       :jmix-translations:publishToMavenLocal :jmix-templates:publishToMavenLocal
+       :jmix-templates:publishToMavenLocal
    ```
 
-3. In `jmix-premium`:
+   After pulling new commits of `dynmodel_ai_3_1`, republishing Dynamic Model is enough:
 
    ```bash
-   ./gradlew publishToMavenLocal -x test -x javadoc
+   ./gradlew -q :dynmodel:publishToMavenLocal :dynmodel-flowui:publishToMavenLocal \
+       :dynmodel-ai:publishToMavenLocal :dynmodel-ai-flowui:publishToMavenLocal \
+       :dynmodel-starter:publishToMavenLocal :dynmodel-flowui-starter:publishToMavenLocal \
+       :dynmodel-ai-starter:publishToMavenLocal :dynmodel-ai-flowui-starter:publishToMavenLocal \
+       -x test -x javadoc
    ```
 
-4. In `jmix-crm`: `./gradlew bootJar`. The stands run `build/libs/crm.jar`. Republish steps 2–3
-   whenever you pull new commits of `jmix` or `jmix-premium`.
+3. In `jmix-translations`: `./gradlew publishToMavenLocal`.
+
+4. In `jmix-crm`: `./gradlew bootJar`. The stands run `build/libs/crm.jar`.
 
 5. For the tabbed stand only, build the `50-dynmodel-ai-agent-tabbed` branch in a sibling worktree:
 
@@ -177,8 +201,11 @@ instead of `./gradlew`.
    (cd ../jmix-crm-tabbed && ./gradlew bootJar)
    ```
 
-   The stand scripts look for `../jmix-crm-tabbed/build/libs/crm.jar`; set `STAND_TABBED_JAR` (and
-   `STAND_JAR` for the other five) to use jars from elsewhere. A missing jar skips its stand.
+   That branch is not moved to the new core: it still runs the Embabel-based Builder of Jmix 3.1, so
+   build it against the Jmix artifacts it was made for, not the ones of step 2, or take a prebuilt jar.
+   The scripts still set `DYNMODEL_MODEL` and `DYNMODEL_BASE_URL` for it. The stand scripts look for
+   `../jmix-crm-tabbed/build/libs/crm.jar`; set `STAND_TABBED_JAR` (and `STAND_JAR` for the other
+   five) to use jars from elsewhere, such as a prebuilt one. A missing jar skips its stand.
 
 Stop running stands before rebuilding: on Windows a running jar cannot be overwritten.
 
@@ -227,8 +254,9 @@ the user's message.
 - The agent works with Dynamic Model entities. In Jmix 3.1 it cannot extend an existing application
   entity for the first time, create screens or menu items for one, or create enumeration and calculated
   fields.
-- The stands raise the agent's limits in `application.properties` — up to 24 steps per plan and four
-  minutes per request. The demo's plans are larger than the defaults allow.
+- The stands raise the agent's limits in `application.properties` — up to 24 steps per plan
+  (`jmix.dynmodel.ai.run.max-plan-steps`) and four minutes of planning per request
+  (`jmix.dynmodel.ai.run.planning-timeout`). The demo's plans are larger than the defaults allow.
 - Ask for a field position ("put the date before the amount") as a separate request. Inside a large
   creation request it sometimes makes planning fail.
 - In a long conversation the model can lose track — once, after 14 requests, it decided that an
@@ -240,8 +268,11 @@ the user's message.
   repeat it.
 - After a page reload the AI mode is not restored from the address; select it in the switch again.
 - The agent records every conversation and run in the database, but there is no screen for them.
-  Developers can look at the `dmagent_*` entities in the Entity Inspector at
+  Developers can look at the `dynmodai_*` entities in the Entity Inspector at
   `/b2b-crm/datatl/entity-inspector`.
+- A stand database made by the Jmix 3.1 Builder is migrated on the first start with the new core:
+  Liquibase copies its conversations from the `DYNMODAGNT_*` tables to `DYNMODAI_AGENT_*` and drops the
+  old tables. A reset is not needed.
 
 ## 🧩 What is in the branch
 
@@ -250,17 +281,24 @@ Compared with `main`:
 - **The agent in the CRM** — the Dynamic Model and AI chat starters with
   `io.jmix.dynmodel:jmix-dynmodel-ai-starter` and `jmix-dynmodel-ai-flowui-starter`, their Liquibase
   includes (the agent's is `/io/jmix/dynmodelai/liquibase/changelog.xml`), the **Dynamic model
-  settings** menu item, the agent's limits (`jmix.dynmodel.ai.*` properties) and its own model
-  connection: an OpenAI-compatible chat model on OpenRouter, or directly on OpenAI with
-  `crm.dynmodel.provider=openai` (`DynamicModelAgentConfiguration`, `crm.dynmodel.*` properties),
-  separate from the CRM's AI assistant. `DynamicModelAgentIntegrationTest`
-  checks that the agent and its Settings view are in place alongside the CRM.
+  settings** menu item and the agent's limits (`jmix.dynmodel.ai.run.*` and `model.*` properties).
+- **The agent's models, without Embabel** — the new core calls a Spring AI `ChatModel` bean, the one
+  `jmix.dynmodel.ai.model.bean` names: `openRouterChatModel`, an `OpenAiChatModel` on the OpenRouter base
+  URL (`DynamicModelAgentConfiguration`, `crm.dynmodel.*` properties), or the CRM's own
+  `openAiChatModel`. The Embabel starter, its `embabel.*` settings and the `SpringAiLlmService` wrappers
+  are gone; the old flat `jmix.dynmodel.ai.*` keys (`turn-timeout`, `max-plan-steps`,
+  `native-structured-output`) moved to the `run.*` and `model.*` groups and would only log a warning at
+  start. The agent's beans are no autowiring candidates, so the CRM AI assistant, AI Tools and AI Chat,
+  which take the `ChatModel` by type through Spring AI's `ChatClient.Builder`, keep `openAiChatModel`.
+  `DynamicModelAgentIntegrationTest` checks that the agent, its Settings view and both models are in
+  place alongside the CRM.
 - **The build** — Jmix `3.1.999-SNAPSHOT` with the local Maven as the first repository for the Gradle
-  plugin and the libraries (`settings.gradle`, `build.gradle`), and Vaadin production mode with a
-  production bundle rebuilt for Vaadin 25.3.
+  plugin (`settings.gradle`) and the only one for `io.jmix` libraries (`build.gradle`), and Vaadin
+  production mode with a production bundle rebuilt for Vaadin 25.3.
 - **Stand switches** — theme, colour and direction from the system properties `stand.theme`,
   `stand.color`, `stand.direction` (`CRMApplication`), CRM styles for Lumo (`themes/lumo`), and a direct
-  Claude connection for one stand (`StandAnthropicConfiguration`, `spring-ai-anthropic`).
+  Claude connection for one stand (`claudeChatModel` in `DynamicModelAgentConfiguration`,
+  `spring-ai-anthropic`).
 - **Compatibility with Jmix 3.1** — small API adjustments, a route of its own for the main view so that
   closing a view returns to Home, and dynamic attributes initialised after application start.
 - **The stand launcher** — `stands.sh`, `stands.ps1` and `Shutdown.java` (graceful stop over JMX).
@@ -298,21 +336,23 @@ reports and the Dynamic Model agent on the same stand. The talk uses one stand, 
   `stands.sh status`, `stands.sh stop aura-light` and a reset work the same for either. Run one at a time.
   - Terminal, from the jar: `cd demo/dynmodel-ai-agent && STAND_JAR="$HOME/demo-jars/crm.jar" ./stands.sh start aura-light`.
     Pass `STAND_JAR` on every start: without it `stands.sh` runs `build/libs/crm.jar` of the repository.
-  - IntelliJ IDEA, from source: the run configuration **Stand aura-light (OpenAI)** (`.run/`, Jmix Application,
-    builds the project first). It passes the arguments `stands.sh` passes to `aura-light` on OpenAI, plus
+  - IntelliJ IDEA, from source: the run configuration **Demo with OpenAI** (`.run/`, Jmix Application,
+    builds the project first). It passes the arguments `stands.sh` passes to `aura-light` on OpenAI,
+    `--jmix.dynmodel.ai.model.bean=openAiChatModel` among them, plus
     `--vaadin.devmode.devTools.enabled=false`: from source Vaadin runs in development mode, from the
-    committed `src/main/bundles/dev.bundle`. The key is `--crm.dynmodel.api-key=${SPRING_AI_OPENAI_APIKEY:setup-required}`:
-    Spring takes it from the environment IDEA passes on, so the key is in neither the configuration nor
-    the command line. Keep the `:setup-required` default, and a default in every `${…}` of the configuration:
-    IDEA itself expands a bare `${NAME}` in program arguments from its own environment, so
-    `${SPRING_AI_OPENAI_APIKEY}` would put the key value on the java command line (in `ps` and in the Run
-    console header); `${NAME:default}` is no name IDEA knows, so it leaves the text for Spring. On macOS IDEA reads the login shell environment when it starts: restart it after
-    adding `export SPRING_AI_OPENAI_APIKEY=…` to `~/.zshrc`. Stop it with one press of **Stop** or with
-    `stands.sh stop aura-light`; never force-stop it (see [Run and stop](#-run-and-stop)).
+    committed `src/main/bundles/dev.bundle`. The key is not in the configuration: `application.properties`
+    reads `SPRING_AI_OPENAI_APIKEY` from the environment IDEA passes on, so it is not on the command line
+    either. Do not add `${SPRING_AI_OPENAI_APIKEY}` to the arguments: IDEA itself expands a bare `${NAME}`
+    in program arguments from its own environment, so it would put the key value on the java command line
+    (in `ps` and in the Run console header). On macOS IDEA reads the login shell environment when it
+    starts: restart it after adding `export SPRING_AI_OPENAI_APIKEY=…` to `~/.zshrc`. Stop it with one
+    press of **Stop** or with `stands.sh stop aura-light`; never force-stop it (see
+    [Run and stop](#-run-and-stop)).
     The project's own **CRM APP** configuration is not the stand: it runs the app on port 8080 with the
     project's own database, and in the talk 8080 belongs to the crm-from-db app of demo B. Do not start it here.
 
-  `STAND_OPENAI_MODEL` changes the agent's model in both ways (`gpt-5.4` by default). `aura-dark` (8092) is
+  `STAND_OPENAI_MODEL` changes the stand's OpenAI model, the agent's and the CRM AI assistant's, in both
+  ways (`gpt-5.4` by default). `aura-dark` (8092) is
   optional and not part of the talk: `STAND_JAR="$HOME/demo-jars/crm.jar" ./stands.sh start aura-dark`.
 - **JPQL in the log** — `logging.level.io.jmix.aitools.dataload=DEBUG`: the stand's
   `instances/<name>/application.log` shows the query the assistant wrote (`executeQuery(jpql=…)`) and the
