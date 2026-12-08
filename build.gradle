@@ -81,6 +81,8 @@ dependencies {
 
     // ai tools
     implementation 'io.jmix.aitools:jmix-aitools-starter'
+    implementation 'io.jmix.aitools:jmix-aitools-flowui-starter'
+    implementation 'io.jmix.aitools:jmix-aitools-flowui-data-starter'
 
     // data tools
     implementation 'io.jmix.datatools:jmix-datatools-starter'
