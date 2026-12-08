@@ -17,14 +17,14 @@
               dbms="postgresql, hsqldb"
               value="timestamp without timezone"/>
 
+    <include file="/io/jmix/dynmodel/liquibase/changelog.xml"/>
     <include file="/io/jmix/data/liquibase/changelog.xml"/>
     <include file="/io/jmix/flowuidata/liquibase/changelog.xml"/>
     <include file="/io/jmix/securitydata/liquibase/changelog.xml"/>
     <include file="/io/jmix/audit/liquibase/changelog.xml"/>
     <include file="/io/jmix/dynattr/liquibase/changelog.xml"/>
-    <include file="/io/jmix/dynmodel/liquibase/changelog.xml"/>
-    <include file="/io/jmix/dynmodelai/liquibase/changelog.xml"/>
     <include file="/io/jmix/reports/liquibase/changelog.xml"/>
+    <include file="/io/jmix/dynmodelai/liquibase/changelog.xml"/>
 
     <includeAll path="/com/company/crm/liquibase/changelog"/>
 
