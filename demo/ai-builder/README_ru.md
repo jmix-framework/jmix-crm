@@ -140,8 +140,6 @@ Dynamic Model сама отклоняет модель уже в предпро�
 
    После обновления `dynmodel_ai_3_1` достаточно заново опубликовать модули Dynamic Model, AI Builder и тему:
 
-   <!-- unverified: список модулей собран по изменениям ветки dynmodel_ai_3_1 против release_3_1; команда не прогонялась -->
-
    ```bash
    ./gradlew -q :dynmodel:publishToMavenLocal :dynmodel-flowui:publishToMavenLocal \
        :dynmodel-ai:publishToMavenLocal :dynmodel-ai-starter:publishToMavenLocal \
