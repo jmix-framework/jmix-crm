@@ -15,7 +15,7 @@ description: Create a Jmix Flow UI detail view with XML descriptor, save-close a
 6. Add `@EditedEntityContainer("<entity>Dc")`.
 7. Create the XML descriptor with instance container, loader, `dataLoadCoordinator`, typed form fields, `detail_saveClose`, and `detail_close`. If the view shows a to-many attribute, first read `references/to-many-attribute.md` in this skill's folder. If the form has a `tabSheet`, read **When the form has a `tabSheet`** below.
 8. Configure reference fields with a verified data source: lookup action, `itemsContainer`, or `itemsQuery`; first read `references/reference-fields.md` in this skill's folder.
-9. Use `InitEntityEvent` for UI-only defaults only. A required persistent default belongs at the entity layer — see **Required-field defaults** in `jmix-create-entity`.
+9. Use `InitEntityEvent` for UI-only defaults only, and set them on `event.getEntity()`. The edited container gets its item only after the event, so `getEditedEntity()` there throws or returns an instance that is not the edited one. A required persistent default belongs at the entity layer — see **Required-field defaults** in `jmix-create-entity`.
 10. If the save needs cross-field or manual validation, read **When the save needs cross-field or manual validation** below. If the save must ask the user for confirmation, first read `references/save-confirmation.md` in this skill's folder.
 11. Add message keys for the title and field labels.
 12. Grant access for roles that can open the detail view with `@ViewPolicy(viewIds = "Entity.detail")` — declared on a **method of a `@ResourceRole` interface** (the annotation is `@Target(METHOD)`), not on the view controller. The annotation has no `value()` member: `@ViewPolicy("...")` does not compile; use `viewIds = "..."` (or `viewClasses = ...`). See `jmix-create-resource-role`.
@@ -132,6 +132,7 @@ If an existing project uses a different compiled pattern for a type, follow the 
 - `itemsQuery` with unresolved `container_` or `component_` parameters.
 - Invented action ids on `entityPicker`; use `entity_lookup` and `entity_clear`.
 - A required persistent default set only in `InitEntityEvent`.
+- `getEditedEntity()` in an `InitEntityEvent` handler, or in code it calls; use `event.getEntity()`.
 - Hardcoded labels or titles.
 - Hiding required fields without setting defaults elsewhere.
 - Exposing `id` or `version` in user-facing forms.
@@ -142,6 +143,7 @@ If an existing project uses a different compiled pattern for a type, follow the 
 - A confirmation dialog in `ValidationEvent`, or in `BeforeSaveEvent` without `preventSave()` / `resume()`.
 - A `class` attribute on a nested property-bound `<collection property="..."/>`.
 - `<markdown>` with an empty or absent `content` attribute (throws at view load), or a guessed `io.jmix.flowui...Markdown` import.
+- A `tab` with more than one child component besides a `tooltip` (`GuiDevelopmentException`).
 - CSS custom properties from a theme the app does not run (e.g. `--lumo-*` in an Aura app) — see `jmix-style-ui`.
 
 ## Special cases
@@ -152,9 +154,11 @@ If the items are set in `BeforeShowEvent`, do not bind the `comboBox` in the des
 
 ### When the save needs cross-field or manual validation
 
-Add a `@Subscribe` handler on `ValidationEvent` and report failures with `event.getErrors().add("...")`. For programmatic checks (for example before a custom save) use the `ViewValidation` bean (`validateUiComponents`, `showValidationErrors`).
+`validateView()` runs the component validators first and fires `ValidationEvent` only when no component has an error. Put a single-field rule (required, format) on its component, so the error shows at the field. This holds for a component created in code too: `uiComponents.create(ComboBox.class)` returns a `JmixComboBox` (`TimePicker` gives `TypedTimePicker`); declare it with the Jmix type to call `setRequired` and `setRequiredMessage`. Add a `@Subscribe` handler on `ValidationEvent` for rules across fields and for fields on an inactive tab (disabled fields skip validation), and report failures with `event.getErrors().add("...")`. To normalize input (for example trim it) before the component validators run, override `validateView()` and normalize before calling `super.validateView()`. For programmatic checks (for example before a custom save) use the `ViewValidation` bean (`validateUiComponents`, `showValidationErrors`).
 
 ### When the form has a `tabSheet`
+
+A `tab` holds exactly one child component, plus an optional `tooltip`. Wrap several sections in one layout (`vbox` or `div`). Otherwise the view fails to open with `GuiDevelopmentException` ("should have a single child component"); a `lazy` tab fails when first selected.
 
 Do not rely only on `required` or field validators for an invariant on a secondary tab. Inactive tab content is disabled, and field validation skips disabled components. Keep those checks as UI hints, but enforce the save invariant in a `ValidationEvent` handler that reads `getEditedEntity()`, not only the enabled fields. Test saving without visiting the secondary tab and after switching away from it; neither path may save invalid state.
 

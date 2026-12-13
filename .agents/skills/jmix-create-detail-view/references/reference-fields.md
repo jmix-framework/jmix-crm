@@ -6,7 +6,7 @@ For `@ManyToOne` and other entity references, pick the pattern by the candidate 
 
 - **`entityComboBox` with `itemsQuery` — preferred.** The JPQL runs against the database on every type-ahead and fetches only matching candidates. Use it for any non-trivial candidate set.
 - **`entityComboBox` with `itemsContainer`** — for small, fixed sets that fit in memory and rarely change. Loaded once at view open.
-- **`entityPicker`** with lookup and clear actions — when users need a full lookup screen. Use the standard action ids `entity_lookup` and `entity_clear` exactly; do not invent ids.
+- **Lookup and clear actions** — when users need a full lookup screen. They work on `entityPicker` and on `entityComboBox` with either data source; keep them when you change the data source. Use the standard action ids `entity_lookup` and `entity_clear` exactly; do not invent ids. With `itemsContainer`, a record created in the lookup dialog is missing from the dropdown until the loader reloads; `itemsQuery` lists it.
 
 **`itemsQuery` shape.** The JPQL must use `like :searchString`. The parameter is the bare combo input unless `searchStringFormat` wraps it: an empty string when the dropdown opens, so `like ''` returns no rows, and the exact, case-sensitive text afterwards. Set the format and the escaping on the `itemsQuery` element; without them every gate stays green and only the browser shows an empty dropdown. The JPQL must use the JPA/Jmix entity name, not the database table name.
 

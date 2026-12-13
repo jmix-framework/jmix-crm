@@ -9,4 +9,4 @@ For free-text fields with `EAGER`, `LAZY`, or `TIMEOUT` value updates, set `trim
           valueChangeMode="TIMEOUT" trimEnabled="false"/>
 ```
 
-If normalization is required, do it at an explicit commit or validation boundary. Test a client-originated value ending in a space and a newline (or real typing), not only server-side `setValue`, which bypasses this trimming.
+If normalization is required, do it before the component validators run: override `validateView()` and normalize before calling `super.validateView()`. Test a client-originated value ending in a space and a newline (or real typing), not only server-side `setValue`, which bypasses this trimming.

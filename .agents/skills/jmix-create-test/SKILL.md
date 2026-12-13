@@ -7,7 +7,7 @@ description: Create or update Jmix unit, integration, UI integration, or end-to-
 
 ## Steps
 
-1. Choose the smallest test type that proves the behavior.
+1. Choose the smallest test type that proves the behavior. If the tests are written in Kotlin, read **When the tests are written in Kotlin** below.
 2. Use a plain JUnit test for pure Java logic without Spring/Jmix services.
 3. Use `@SpringBootTest` for services, DataManager persistence, entity listeners, security, and transactions.
 4. Use `@UiTest` with `FlowuiTestAssistConfiguration` for Flow UI controller/component behavior without a browser. This includes the minimal test that opens each created or changed view for Gate 3 of `jmix-verify-bootrun`; write it even when the view is also walked in a browser. First read `references/ui-test.md` in this skill's folder. If the test checks grid columns or form fields hidden by security, also read `references/ui-test-hidden-by-security.md` in this skill's folder.
@@ -16,7 +16,7 @@ description: Create or update Jmix unit, integration, UI integration, or end-to-
 7. Set authentication with the project's `AuthenticatedAsAdmin` extension or `SystemAuthenticator`. If the code under test runs on a scheduler, `@Async`, or application event listener path, first read `references/outside-user-session.md` in this skill's folder.
 8. Clean up created persistent data in `@AfterEach`. If an entity has `@DeletedDate`/`@DeletedBy`, read **When the test removes a soft-deletable entity** below.
 9. Mock external systems at the boundary with `@MockitoBean`. Jmix 3 runs on Spring Boot 4, which removed `@MockBean`.
-10. Run the smallest relevant Gradle test command.
+10. Run the smallest relevant test with the runner that owns it: Gradle for JVM tests, the project's own command for a separate browser suite.
 11. Before finishing, go through **Final review** below.
 
 Before typing any Jmix/Vaadin symbol you didn't copy from this project's `src` — a class, enum constant, action id, component, or event inner-class — verify it with `jmix-verify-api-symbol`.
@@ -124,11 +124,12 @@ Before finishing, check:
 - `spring.main.allow-bean-definition-overriding=true` to replace a bean for one test — use a distinct `@Primary` bean instead.
 - `@WithUserDetails` for Jmix security tests when `SystemAuthenticator` or the project auth extension is available.
 - Authenticating before calling a scheduler/`@Async` entry point and then claiming that path is covered.
-- UI tests that assert only that navigation did not throw.
+- UI tests that assert only that navigation did not throw — assert that `UiTestUtils.getCurrentView()` is the target view.
+- Opening several views in one UI test — a new-entity detail view changed after opening postpones the next navigation, so the later views are skipped without a failure; use one test or parameterized case per view.
 - Finding UI components by localized text, or comparing a caption with `messages.getMessage(key)` without resolving it in the component's locale or setting the UI locale in the test.
 - Leaving `@UiTest` as the system user when the behavior depends on resolving the current user from the database.
 - A nested `@TestConfiguration` left out of `@SpringBootTest(classes = {...})` — its beans are silently never defined.
-- Looking for dialogs or notifications by walking `UI.getCurrent().getChildren()`.
+- Looking for dialogs or notifications by walking `UI.getCurrent().getChildren()` instead of the `UiTestUtils` helpers.
 - `UiTestUtils.getComponent(view, id)` for a component inside a fragment or a `dropdownButton` item.
 - Calling `click()` on a component in a non-selected `tabSheet` tab and treating the silent no-op as evidence about browser behavior.
 - Asserting `isVisible()` on a grid column hidden by security.
@@ -144,9 +145,16 @@ An entity with `@DeletedDate`/`@DeletedBy` is not removed by `dataManager.remove
 ```java
 dataManager.save(new SaveContext()
         .setHint(PersistenceHints.SOFT_DELETION, false)
-        .removing(entity));
+        .removing(entity)
+        .setDiscardSaved(true));
 ```
 
 ### When the behavior needs a real browser
 
 Use Masquerade/Selenide or the project's browser-test stack. Enable test ids only in a test profile, and prefer stable component ids over text selectors.
+
+### When the tests are written in Kotlin
+
+- Give each `@Test` function a block body or an explicit `: Unit` return type. An expression body that ends in `assertThrows` returns the exception, and JUnit does not run a test method that returns a value: it only logs a warning, so the build stays green.
+- Call `DialogWindows.lookup`, `detail` and `read` with explicit type arguments, for example `dialogWindows.lookup<Customer, CustomerListView>(view, Customer::class.java)`. The view type appears only in their return type, so Kotlin cannot infer it.
+- `UiTestUtils.getLastOpenedDialog()` and `getLastOpenedViewDialog()` return `null` when nothing is open: wrap the call in `requireNotNull(...)`.

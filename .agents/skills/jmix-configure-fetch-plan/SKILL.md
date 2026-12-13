@@ -11,7 +11,7 @@ Use this skill when a task changes what entity attributes or references are load
 
 1. Identify every property read by the view, service, listener, renderer, mapper, or assertion. If code reads a subclass-only attribute of an entity loaded or referenced through its base class, first read `references/single-table-inheritance.md` in this skill's folder.
 2. Start with `_base` unless there is a measured reason to load a partial entity (see **Partial Entity Audit**).
-3. Check the effective inherited plan before adding references for detached access or list/grid display. Add only missing properties or nested attributes.
+3. Check the effective inherited plan before adding references for detached access or list/grid display. Add only missing properties or nested attributes. Declared properties merge into the inherited plan and never remove attributes, nested ones included. To load less, extend a narrower plan.
 4. For list views, include only references and scalar columns that are displayed or used by renderers/actions.
 5. For detail views and compositions, include edited reference properties and child collections that the form or grid uses. If the loader of a list or detail view calls a `JmixDataRepository` method, read **When the load goes through a `JmixDataRepository`** below.
 6. For service/listener code, add a fluent `DataManager.fetchPlan(...)` or named plan before reading references after load. If the load goes through a `JmixDataRepository` method, read **When the load goes through a `JmixDataRepository`** below.

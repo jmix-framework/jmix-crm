@@ -11,6 +11,9 @@ description: Create Jmix service-layer business logic with DataManager, transact
 2. Use constructor injection.
 3. Prefer `DataManager` for normal loading and saving.
 4. Add `@Transactional` when the operation changes multiple entities or must be atomic.
+   - Make remote requests that fetch data before the transaction starts. Inside it, recheck the data the requests depend on. Start it with `TransactionTemplate` or in another bean: Spring ignores `@Transactional` on a method called from its own class.
+   - Start notifications, integration events, remote writes, and async work after commit (see **Event timing** in `jmix-add-entity-event-listener`), or record them in an outbox inside the transaction. If you wrap existing code in a wider transaction, move the effects it starts after commit too: inside the transaction they fire even if it rolls back.
+   - By default, only a `RuntimeException` or an `Error` rolls the transaction back; a Kotlin class that extends `Exception` does not. Add any other exception the method throws to `@Transactional(rollbackFor = ...)`. Do not switch the global `rollbackOn` instead: Jmix already declares `@EnableTransactionManagement`.
 5. Validate business invariants in the service before saving.
 6. Return domain values or saved entities, not UI components.
 7. Keep view controllers thin: they should call services, not implement business rules.
@@ -65,11 +68,11 @@ List<Customer> activeCustomers = dataManager.load(Customer.class)
         .list();
 ```
 
-The Condition API (`PropertyCondition` / `LogicalCondition`) is an alternative to JPQL.
+The Condition API (`PropertyCondition` / `LogicalCondition`) is an alternative to JPQL. Jmix drops a `PropertyCondition` without an error when its path names a missing or non-persistent property. With `skipNullOrEmpty()` or `jmix.core.skip-null-or-empty-conditions-by-default=true`, it also drops one whose value is null, an empty string, or an empty collection. The load then runs without that filter. For a filter that restricts access, build the path from persistent properties you have checked, and reject a null or empty value before the load.
 
 ## DataManager Saving
 
-`save()` reloads the entity after persisting. Use it when you use the return value (generated id, new version, reloaded state); otherwise use `saveWithoutReload()`:
+`save(entity)` reloads the entity after persisting. Use it when you use the return value (generated id, new version, reloaded state); otherwise use `saveWithoutReload()`:
 
 ```java
 // result discarded → the reload is pointless
@@ -81,13 +84,16 @@ dataManager.saveWithoutReload(repository);
 
 The Jmix IDE inspection reports the discarded result as *"Result of DataManager.save() is not used; use saveWithoutReload() to avoid a redundant reload"*. It is a true finding that `compileJava` never reports, so a compile-only Gate 1 misses it (see `jmix-ide-static-analysis`).
 
+`saveWithoutReload()` takes entities, not a `SaveContext`. When you do not use the result of `save(saveContext)`, call `saveContext.setDiscardSaved(true)` instead.
+
 ## Forbidden
 
 - Business logic in view controllers.
 - UI components, dialogs, or notifications in services.
-- `dataManager.save(...)` with the result discarded — use `saveWithoutReload(...)`.
+- `dataManager.save(entity)` with the result discarded — use `saveWithoutReload(...)`; for a `SaveContext`, `setDiscardSaved(true)`.
 - Using the argument of `save(...)` instead of the returned instance.
 - Missing transaction boundary for multi-step updates that must be atomic.
+- `@Transactional` on a `JmixDataRepository` method, default methods included: it is silently ignored. Put it on the calling service method or use `TransactionTemplate`.
 - Constructor calls for Jmix entities.
 - `EntityManager` for regular CRUD.
 - Field injection instead of constructor injection.

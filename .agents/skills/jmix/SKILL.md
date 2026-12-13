@@ -5,8 +5,8 @@ description: Use before writing or changing Java code, view descriptors, Liquiba
 
 # Working on a Jmix application
 
-Stack: Java 21, Jmix 3, Spring Boot 4, Vaadin 25, Gradle, relational database
-with Liquibase migrations.
+Stack: Java 21 or 25 (the project's Gradle build decides), Jmix 3, Spring
+Boot 4, Vaadin 25, Gradle, relational database with Liquibase migrations.
 
 ## Before you write
 
@@ -23,7 +23,9 @@ Wrong API names and broken descriptors usually come from writing from memory.
    `src/` with `jmix-verify-api-symbol`.
 
 Edits to documentation only, or to the text of existing message keys, need none
-of this and no gates.
+of this and no gates. Changes only to modules outside the Jmix application, such
+as a standalone client in the same repository, need none of this either: run
+that module's own checks instead of the gates.
 
 ## Skill routing
 
@@ -35,7 +37,7 @@ of this and no gates.
 - Enum used by an entity: `jmix-create-enum`
 - List view: `jmix-create-list-view`
 - Detail view: `jmix-create-detail-view`
-- Inline editing of composition children (property-bound container, no query loader): `jmix-create-composition-detail-view`
+- Composition children edited in dialogs from the parent's detail view (property-bound container, no query loader): `jmix-create-composition-detail-view`
 - Service-layer business logic: `jmix-create-service`
 - Code outside a user request (Quartz/`@Scheduled` job, `@Async`, startup runner, message listener): `jmix-run-background-code`
 - Detail dialog from a button/action, or master-row selection → filtered child grid: `jmix-add-dialog-detail-flow`
@@ -107,9 +109,9 @@ or field how you verified it. "BUILD SUCCESSFUL, all done" is not a report.
 
 If the root `settings.gradle` has `includeBuild` lines, the root project has no
 `compileJava` or `test` task. Run them from the root directory with the path of
-each module that has `src/main/java` (for `compileJava`) or `src/test/java` (for
-`test`): the module directory with `/` replaced by `:`. For example, for
-`products/products` and `sales`, run
+each module that has `src/main/java` or `src/main/kotlin` (for `compileJava`),
+or `src/test/java` or `src/test/kotlin` (for `test`): the module directory with
+`/` replaced by `:`. For example, for `products/products` and `sales`, run
 `./gradlew --no-daemon :products:products:test :sales:test`.
 
 ## Writing files

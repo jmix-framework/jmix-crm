@@ -103,7 +103,7 @@ After writing the listener, scan the method: every `entry.getX()` used after loa
 Decide by the direction of failure:
 
 - Before commit, with a normal Spring `@EventListener`: logic that must be able to reject or change the current save/remove operation — required default values, rejecting unsupported updates or deletes, synchronous changes to related persistent state, validation whose exception must propagate to `DataManager.save()` or `DataManager.remove()`.
-- After commit, with `@TransactionalEventListener`: reactions such as notifications or integration events, and any change to a resource the database transaction cannot roll back (file storage, an external API, an outbound notification), however required it is.
+- After commit, with `@TransactionalEventListener`: reactions such as notifications or integration events, and any change to a resource the database transaction cannot roll back (file storage, an external API, an outbound notification), however required it is. Data access in such a listener, including code it calls synchronously, needs a new transaction: add `@Transactional(propagation = Propagation.REQUIRES_NEW)`, or `NOT_SUPPORTED` so that each `DataManager` call starts its own. The committed transaction's resources can still be bound to the thread.
 
 Example: an uploaded file deleted from a before-commit handler as "a required synchronous side effect". `EntityChangedEvent` is published in `beforeCommit`; if anything later aborts the transaction, the row stays and its file is gone.
 

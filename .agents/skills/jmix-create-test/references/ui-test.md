@@ -59,20 +59,25 @@ class CustomerUiTest {
 
 If you leave it out, nothing fails at once: the beans are never defined, and the test runs against the real collaborator (a live HTTP call, or a `NoSuchBeanDefinition` far from the cause).
 
-**Dialogs and notifications.** `UiTestUtils.getComponent(...)` finds only components in the view. Dialogs and notifications are not children of the `UI`: walking `UI.getCurrent().getChildren()` compiles, runs, and finds nothing (the UI's only child is the main view), and the failure looks like "the dialog never opened", which blames correct view code.
+**Dialogs and notifications.** `UiTestUtils.getComponent(...)` finds only components in the view. An opened dialog is a child of the active modal component, for example a view dialog, and a child of the `UI` only when no modal is open: walking `UI.getCurrent().getChildren()` compiles, runs, and can find nothing, and the failure looks like "the dialog never opened", which blames correct view code.
 
 ```java
 DialogInfo dialog = UiTestUtils.getLastOpenedDialog();
-assertThat(dialog.getText()).contains("...");
+assertThat(dialog).isNotNull();
+assertThat(dialog.getContent().getElement().getText()).contains("..."); // text set by withText(...)
 dialog.getButtons().stream()
-        .filter(b -> "YES".equals(b.getText()))
+        .filter(b -> b.getId().filter("yes"::equals).isPresent()) // id of DialogAction.Type.YES
         .findFirst().orElseThrow()
         .click();
 ```
 
 `UiTestUtils` also has `getOpenedDialogs()`, `getLastOpenedNotification()`, `getOpenedNotifications()` and `validateView(detailView)`. Assert dialogs, notifications and validation errors through these, never by walking the tree.
 
-These helpers read static registries (`OpenedDialogs`, `OpenedNotifications`). `JmixUiTestExtension` empties them after each test, but during a test they still hold what was opened before the action under test, by the initial view or by setup steps. Before asserting "no dialog opened" or on the last notification, clear them right before the action:
+`getLastOpenedDialog()` and `getOpenedDialogs()` see only dialogs built with `Dialogs`. A view opened as a dialog (a lookup or detail view through `DialogWindows`, or an `InputDialog`) is returned by `UiTestUtils.getLastOpenedViewDialog()` and `getOpenedViewDialogs()`; find its components by id as in any view. Jmix 3.0.0 has neither: use `applicationContext.getBean(OpenedDialogWindows.class).getDialogs()`.
+
+A Vaadin `Dialog` that view code creates and opens itself is in no registry. `@UiTest` attaches it at once: look for it among the children of `UI.getCurrent().getInternals().getActiveModalComponent()`, or of the `UI` when that is `null` (a strictly modal dialog is that component itself).
+
+The `Dialogs` and notification helpers read static registries (`OpenedDialogs`, `OpenedNotifications`). `JmixUiTestExtension` empties them after each test, but during a test they still hold what was opened before the action under test, by the initial view or by setup steps. Before asserting "no dialog opened" or on the last notification, clear them right before the action:
 
 ```java
 openedDialogs.closeOpenedDialogs();             // @Autowired OpenedDialogs
@@ -80,6 +85,8 @@ openedNotifications.closeOpenedNotifications(); // @Autowired OpenedNotification
 approveAction.actionPerform(ordersDataGrid);
 assertThat(UiTestUtils.getOpenedDialogs()).isEmpty();
 ```
+
+A `@MockitoBean` or `@MockitoSpyBean` has the same problem: the initial view or a setup step may already call it, so `verify` passes even when the action under test does not call it. Call `clearInvocations(mock)` right before the action, not `reset(mock)`, which also drops the stubbing.
 
 **Data containers.** Get them through `ViewControllerUtils`, because `View.getViewData()` is protected and the compiler error does not point to the cause:
 

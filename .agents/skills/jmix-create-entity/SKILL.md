@@ -247,7 +247,8 @@ If a column or a set of columns must be unique, first read `references/unique-co
 Add audit fields with the Spring Data annotations from `org.springframework.data.annotation`:
 `@CreatedBy`, `@CreatedDate`, `@LastModifiedBy`, `@LastModifiedDate`. For soft delete add
 `@DeletedBy` and `@DeletedDate` from `io.jmix.core.annotation`; soft-deleted rows are then
-filtered out of `DataManager`/JPQL queries automatically.
+filtered out of `DataManager`/JPQL queries automatically. Native SQL is not filtered: add
+`DELETED_DATE is null` for each soft-deleted table that a native query reads.
 
 If a saved entity may reference a soft-deleted row, read **When a saved reference may point to a soft-deleted row**.
 
@@ -308,7 +309,7 @@ If a field uses `@PropertyDatatype`, read **When a field uses `@PropertyDatatype
 - A column name that is a reserved word in any targeted dialect; HSQLDB will not warn.
 - A required `@ManyToOne` without all three of `@NotNull`, `@ManyToOne(..., optional = false)` and `@JoinColumn(..., nullable = false)`.
 - A required field with a default from the requirements that is set only in the UI (`InitEntityEvent`, a UI controller), only in a service mutator, or in an `EntityChangedEvent` listener.
-- An index declared in the changelog but missing from `@Table(indexes = …)`, or the reverse.
+- An index declared in the changelog but missing from `@Table(indexes = …)`, or the reverse. Exception: a soft-deleted entity's unique key (`references/unique-columns.md`).
 - An `@InstanceName` method or calculated property without `@DependsOnProperties` for every attribute it reads, or one that reads non-instance-name attributes of a referenced entity.
 - An invented `length` for unlimited text.
 - `length = 255` written explicitly on `@Column`.
@@ -337,7 +338,8 @@ parent), the save must carry the hint:
 ```java
 dataManager.save(new SaveContext()
         .setHint(PersistenceHints.SOFT_DELETION, false)
-        .saving(entity));
+        .saving(entity)
+        .setDiscardSaved(true));
 ```
 
 ### When the entity has a file attribute

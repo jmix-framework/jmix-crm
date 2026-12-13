@@ -26,3 +26,5 @@ public void onBeforeSave(final BeforeSaveEvent event) {
 ```
 
 `Dialogs.createOptionDialog()` takes no view argument, unlike `createInputDialog(View)`. Without `preventSave()` the save runs regardless of what a dialog shows, so a home-made confirmation dialog does not stop it.
+
+An option dialog focuses its `PRIMARY` action, otherwise its first action, so Enter or Space right after it opens runs that action. For a destructive action, put the cancel action first or give it `withVariant(ActionVariant.PRIMARY)` (`io.jmix.flowui.kit.action.ActionVariant`).

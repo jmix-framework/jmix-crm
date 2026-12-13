@@ -17,6 +17,9 @@ These entry points have none:
 - a message or integration listener (JMS, Kafka, an inbound webhook processed
   off the request thread)
 
+A task that a view starts through `UiAsyncTasks` or `BackgroundWorker` is not
+one of these: read **When a view starts the task** below.
+
 Without an authentication, the first `DataManager` call throws:
 
 ```
@@ -152,3 +155,13 @@ See `jmix-create-test`.
 - A test that calls the entry method on an object it created with `new` instead
   of the Spring bean: it skips the proxy and proves nothing about
   `@Authenticated`.
+
+## Special cases
+
+### When a view starts the task
+
+`UiAsyncTasks` and `BackgroundWorker` run the task as the user who started it.
+Do not put `@Authenticated` on the methods it calls: they would then run as the
+system user, with system rights. The `UiAsyncTasks` timeout
+(`jmix.ui.async-task.default-timeout-sec`, 300 seconds by default) completes the
+result with a `TimeoutException` but does not stop the task.

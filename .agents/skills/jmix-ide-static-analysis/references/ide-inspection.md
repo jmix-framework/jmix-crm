@@ -23,6 +23,10 @@ entity references, broken bindings) usually come as warnings, so an errors-only
 view looks clean when it is not. Treat Jmix-inspection and
 unresolved-reference warnings as blockers.
 
+**False positives.** Severity is not a guide: the plugin also flags some correct
+code, sometimes as an error. When grep, the framework source, or a passing test
+contradicts a finding, report it as a false positive with that evidence.
+
 **Confirm an empty result.** An inspection that silently targeted the wrong
 project or module returns "no problems" for a file it never looked at.
 

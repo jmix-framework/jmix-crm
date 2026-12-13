@@ -79,6 +79,8 @@ public class CustomerListView extends StandardListView<Customer> {
 - `list_read` opens the detail view in read-only mode: existing records are viewed but not modified. It is a mode, not a `readOnly` descriptor attribute.
 - `list_remove` deletes the selected entity.
 
+Decide how `list_create`, `list_edit` and `list_read` open the detail view. By default they navigate to it: this needs a routed detail view and returns to the list URL, where `urlQueryParameters` binders restore the filter and pagination (not sort, selection or scroll position). `<property name="openMode" value="DIALOG"/>` in the action's `<properties>` opens it in a dialog over the list; use it for short records and pickers. Both modes ask about unsaved changes.
+
 `list_read` replaces `list_edit`, not the whole CRUD bar. "The list opens records in read mode" or "use `read` instead of `edit`" still leaves `list_create` and `list_remove` in place; drop them only when creation or deletion is explicitly forbidden. A list with only a read action and no create/remove is almost always wrong unless a fully read-only list was requested.
 
 ## Custom buttons need their own caption

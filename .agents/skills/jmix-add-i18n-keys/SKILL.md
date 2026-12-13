@@ -17,11 +17,14 @@ validation messages, or a non-English application locale.
 2. Find all locale files in the application message bundle.
 3. Add the same application-owned keys to every locale file.
 4. Use entity keys for entity captions and attributes, and enum keys for every
-   enum constant.
+   enum constant. If the task renames how a record is called in titles or the
+   menu, read **When the task renames a record** below.
 5. Use view-local keys for titles, button text, labels, and dialog text.
 6. Use `msg://` in XML descriptors. Use a full `msg://<message-group>/<key>`
    reference when the key belongs to another message group.
 7. Use `MessageBundle` in view controllers and `Messages` in services/beans.
+   If the text is built outside a UI request, read
+   **When text is built outside a UI request** below.
 8. Before finishing, run both passes of the **Exact reference audit** below.
 
 ## Key patterns
@@ -167,3 +170,21 @@ The login view offers the locales in `jmix.core.available-locales`. Set the full
 list (`jmix.core.available-locales=en,es`) in the application's
 `application.properties`. An add-on's `module.properties` has the lowest
 precedence and cannot add a locale.
+
+### When text is built outside a UI request
+
+`Messages.getMessage(...)` and `formatMessage(...)` without a `Locale` use the
+locale of the current authentication. An authentication that carries no locale,
+such as `SystemAuthenticator`'s, gives the first locale of
+`jmix.core.available-locales`. With no authentication they throw
+`IllegalStateException: Authentication is not set`. When the caller's language
+is known (REST, scheduled or background code), pass it to the overload that
+takes a `Locale`, for example `messages.formatMessage(group, key, locale, params)`.
+
+### When the task renames a record
+
+The entity caption (`com.company.app.entity/Order=`) is also shown outside your
+views: in the detail view's save notification (`info.EntitySaved`), the entity
+inspector, the entity log, and the role screens. When a task renames how a
+record is called in view titles or the menu, rename the entity caption in every
+locale file in the same change.

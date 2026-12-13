@@ -85,6 +85,10 @@ available: load it with your tool search.
    not know which module owns the class (`-p` also lists non-public members).
    For a Vaadin or other library class, use that library's pinned jar.
 
+   `javap` shows that a symbol exists, not that a Kotlin call to it compiles.
+   If the project is written in Kotlin, first read `references/kotlin.md` in
+   this skill's folder.
+
    **Read the version the project resolves, not the newest one cached.**
    Whenever you read a framework artifact (a jar, an XSD, a sources archive),
    resolve the pinned version first (`gradle.properties`, the BOM, or

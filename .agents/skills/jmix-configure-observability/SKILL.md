@@ -25,7 +25,7 @@ timer (metric) and a span (trace). Everything is off by default.
    `dataLoader`), and fragment and action metrics are not recorded. Set it to `false`
    unless an existing Jmix 2 dashboard must keep working.
 2. Add what the task asks for:
-   - Metrics for Prometheus or the Jmix Grafana dashboards: first read `references/prometheus.md` in this skill's folder.
+   - Metrics for Prometheus, the Jmix Grafana dashboards or exemplars: first read `references/prometheus.md` in this skill's folder.
    - Traces or OTLP export: first read `references/tracing.md` in this skill's folder.
    - Metrics or a span for a business operation: first read `references/custom-observation.md` in this skill's folder.
    - The user or custom keys in log lines: first read `references/mdc.md` in this skill's folder.
@@ -49,7 +49,8 @@ timer (metric) and a span (trace). Everything is off by default.
 
 - In Prometheus, dots become underscores and the unit is appended:
   `jmix.ui.views` → `jmix_ui_views_seconds_count|sum|max`, tag `view.id` → label `view_id`.
-- Over OTLP the unit is `milliseconds`.
+- Over OTLP the unit is `milliseconds`, the max is `jmix_ui_views_max_milliseconds`, there is no `instance`
+  label, and exemplars (Jmix 3.1+) come only with `_bucket`: the Jmix Grafana dashboards need `/actuator/prometheus`.
 - Data loading spans also carry `jpql.query` and `jpql.parameters`; all spans carry
   `jmix.user.username` (`jmix.core.use-user-info-for-observation=false` removes it).
 

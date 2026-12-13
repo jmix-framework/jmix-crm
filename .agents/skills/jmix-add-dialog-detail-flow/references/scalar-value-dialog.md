@@ -38,4 +38,5 @@ public void onAdjustButtonClick(final ClickEvent<JmixButton> event) {
 
 - `messageBundle`, `service` and `affectedDl` are the view's existing injected dependencies (`MessageBundle`, your service bean, the affected `CollectionLoader`).
 - Use message keys for dialog headers, labels, and notifications.
+- To reject input, add `.withValidator(context -> ...)` that returns `ValidationErrors` (`ValidationErrors.none()` when valid). OK runs it after the field validators, and an error keeps the dialog open. Do not validate in the close listener: the dialog has already closed.
 - Keep service calls in services; the view only collects input, calls the service, and reloads loaders.

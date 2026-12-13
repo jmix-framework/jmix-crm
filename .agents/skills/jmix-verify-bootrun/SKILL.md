@@ -51,6 +51,9 @@ as not done for each view and role, and why.
 - "All gates passed" for a code path that no gate entered.
 - Overwriting the jars of a running application, starting a second instance, or
   stopping the owner's application without the owner's approval.
+- Deleting `.jmix/conf/` while an application from this checkout is running, or
+  without the owner's approval when `build.gradle` sets
+  `confDirCleanupEnabled = false`.
 - Editing `application.properties` to point a walk at another database.
 - Setting a component's value or property from the page or console during a
   walk.
@@ -106,9 +109,12 @@ the build dependencies before deciding whether your change caused the failure.
 If a test passes but the running view cannot find a component or `@Subscribe`
 target, compare the source, the built resource, and the resource the process
 actually loads, including any override under a module's `.jmix/conf/`, before
-you change code that looks correct. Delete `.jmix/conf/`. Archive read failures
-after a rebuild need a restart, with the owner's approval if you did not start
-the application. Then repeat the walk.
+you change code that looks correct. Stop the application, with the owner's
+approval if you did not start it. Delete `.jmix/conf/` before you start it
+again; `bootRun` does this by itself (Jmix's `cleanConf` task). If
+`build.gradle` sets `confDirCleanupEnabled = false`, ask the owner before you
+delete it. Archive read failures after a rebuild need the same restart. Then
+repeat the walk.
 
 ### When the deliverable includes a container image
 

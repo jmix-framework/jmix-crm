@@ -40,6 +40,12 @@ These steps are for an application you start yourself.
    they differ. A background start returns at once; before you start the
    application again, check its log and the port. A second start fails on the
    held port, and with a file database also on the database lock.
+   `bootRun` first deletes `.jmix/conf/` (Jmix's `cleanConf` task) unless
+   `build.gradle` sets `confDirCleanupEnabled = false`. To leave that directory
+   as it is, run `bootRun -x cleanConf` and add
+   `--jmix.core.conf-dir=<temp dir>` to `--args`: the walk then neither deletes
+   nor reads it. `jmix.core.hot-deploy-enabled=false` is not enough: it stops
+   only class loading from that directory.
 2. Wait until `/actuator/health` on the application port (8080 by default)
    answers, retrying for about two minutes. If it never becomes ready, read
    the log and stop the process. Then report the browser walk as not done.

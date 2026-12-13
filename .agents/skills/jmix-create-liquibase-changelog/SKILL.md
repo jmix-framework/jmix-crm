@@ -13,7 +13,8 @@ Jmix add-on that owns database tables.
 1. Find the root changelog path from `application.properties`.
 2. Follow the existing naming style: sequential files or date/time folders.
 3. Create a new changelog file for the schema change. To add columns to an
-   existing table, see "Changing an existing table" below. If the change also
+   existing table or change a column's type or length, see "Changing an
+   existing table" below. If the change also
    needs a data fix (a backfill, a reset of a column), first read `references/data-fix.md` in this skill's folder.
 4. Make sure the file is reachable from the root `changelog.xml` (see "Root
    changelog reachability").
@@ -105,8 +106,10 @@ existing changelogs handle the id.
 
 ## Changing an existing table — `addColumn`, never a second `createTable`
 
-Adding fields to an existing entity (see `jmix-create-entity/references/widening.md`, next to this skill's folder) needs a new changelog file with `addColumn`. Do not edit
-the original `createTable` changeset: it is already applied, and changing it
+Adding fields to an existing entity (see `jmix-create-entity/references/widening.md`, next to this skill's folder) needs a new changelog file with `addColumn`.
+When the requirement changes an existing column's type or length, use
+`modifyDataType` there instead, and change the field's `@Column` to match. Do not
+edit the original `createTable` changeset: it is already applied, and changing it
 breaks the checksum and fails startup.
 
 ```xml
@@ -126,6 +129,11 @@ breaks the checksum and fails startup.
     <createIndex indexName="IDX_CUSTOMER_MANAGER" tableName="CUSTOMER">
         <column name="MANAGER_ID"/>
     </createIndex>
+</changeSet>
+
+<!-- type or length change of an existing column -->
+<changeSet id="3" author="app">
+    <modifyDataType tableName="CUSTOMER" columnName="NAME" newDataType="varchar(200)"/>
 </changeSet>
 ```
 
@@ -216,6 +224,9 @@ Add an explicit `<include>` only when the project uses explicit includes:
 <include file="/com/company/app/liquibase/changelog/030-customer.xml"/>
 ```
 
+If you move or rename a changelog file that is already applied, for example when
+the base package is renamed, read **When applied changelog files move**.
+
 ## Forbidden
 
 - New changelog file that is not reachable from the root changelog.
@@ -240,7 +251,7 @@ Add an explicit `<include>` only when the project uses explicit includes:
 - `nullable="false"` on a column added to a populated table without a default or a backfill.
 - `nullable="false"` on audit or soft-delete columns, or such columns for annotations the entity does not have.
 - `value=""` where NULL is meant — omit the value attribute instead.
-- An index in the changelog with no matching `@Index` in the entity's `@Table`, or the reverse.
+- An index in the changelog with no matching `@Index` in the entity's `@Table`, or the reverse. Exception: a soft-deleted entity's unique key (`jmix-create-entity/references/unique-columns.md`).
 - A Jmix add-on with persistent entities whose module changelog is not explicitly reachable from the root changelog.
 - A dated migration with no matching entry in the project's baseline changelogs, when the project keeps one.
 
@@ -263,3 +274,19 @@ sets its `MANAGER_ID` to null.
 
 Here, use separate statements from the application: clear or delete the
 self-references first, then delete the owner.
+
+### When applied changelog files move
+
+Liquibase identifies an applied changeset by its id, author and changelog path,
+which `DATABASECHANGELOG` records in `ID`, `AUTHOR` and `FILENAME`. Moving or
+renaming the file, for example when the base package is renamed, changes the
+path, so Liquibase runs its changesets again. Keep applied changelog files where
+they are. If one must move, set `logicalFilePath` on its `<databaseChangeLog>`
+element to the path recorded in `FILENAME`:
+
+```xml
+<databaseChangeLog ... logicalFilePath="com/company/app/liquibase/changelog/030-customer.xml">
+```
+
+Test the upgrade on a database with the old `DATABASECHANGELOG` rows, and on a
+fresh database.

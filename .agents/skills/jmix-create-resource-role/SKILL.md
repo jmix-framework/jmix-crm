@@ -117,6 +117,9 @@ The login view refuses a user without the specific policy `ui.loginToUi`, whatev
 else their roles grant. Give every UI user the project's `UiMinimalRole`
 (`ui-minimal`: `ui.loginToUi`, `MainView`, `LoginView`): the business role extends
 it, or the user gets a `ui-minimal` assignment, in seed changelogs too.
+An assignment's `ROLE_TYPE` (`RoleAssignmentRoleType` in code) is `resource` for a
+resource role and `row_level` for a row-level role. A wrong type is ignored
+without an error: a row-level role assigned as `resource` restricts nothing.
 
 ## Menu policies
 
